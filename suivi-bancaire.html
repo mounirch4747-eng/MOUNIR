@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suivi Bancaire</title>
+<style>
+:root{
+  --bg:#f8f9fb;--surface:#fff;--line:#eceef3;--line2:#dfe3ea;
+  --tx:#0f172a;--tx2:#475569;--mut:#8a94a6;
+  --pri:#4f46e5;--pri-soft:#eef0ff;--btn:#4f46e5;--btn-h:#4338ca;
+  --neg:#dc2626;--pos:#059669;
+  --ring:rgba(79,70,229,.18);--sh:0 1px 2px rgba(16,24,40,.05);--sh2:0 24px 48px -12px rgba(16,24,40,.22);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0a0c11;--surface:#11141b;--line:#1c212b;--line2:#292f3b;
+  --tx:#f1f5f9;--tx2:#a6b0c3;--mut:#6b7488;
+  --pri:#a5b4fc;--pri-soft:rgba(129,140,248,.13);--btn:#6366f1;--btn-h:#7c83f5;
+  --neg:#f87171;--pos:#34d399;
+  --ring:rgba(129,140,248,.28);--sh:none;--sh2:0 24px 56px -12px rgba(0,0,0,.7);
+}}
+*{box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased}
+body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;background:var(--bg);color:var(--tx)}
+a{color:var(--pri);text-decoration:none}a:hover{text-decoration:underline}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:20px;padding:18px 12px;background:var(--surface);border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px;font-weight:600;font-size:15px;letter-spacing:-.01em}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--btn);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.02em}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.side nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--tx2);font-weight:500;text-decoration:none}
+.side nav a svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.side nav a:hover{background:var(--bg);color:var(--tx)}
+.side nav a.on{background:var(--pri-soft);color:var(--pri)}
+.nav-label{padding:0 10px;margin:6px 0 -8px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.me{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.me-id{display:flex;align-items:center;gap:10px;padding:0 4px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.mi{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.mi b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi span{color:var(--mut);font-size:12px}
+.me-btns{display:flex;gap:6px}.me-btns button{flex:1}
+#view{width:100%;min-width:0;max-width:1120px;margin:0 auto;padding:36px 40px 60px}
+
+/* Page header */
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.ph h1{margin:0;font-size:22px;font-weight:650;letter-spacing:-.02em}
+.ph p{margin:3px 0 0;color:var(--mut)}
+.pa{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);margin-bottom:20px;overflow:hidden}
+.card.pad{padding:20px}
+.card-h{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.card-h h3{margin:0;font-size:14px;font-weight:600}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));margin-bottom:20px}
+.grid .card{margin:0}
+.kpi{padding:20px}
+.kpi .l{color:var(--mut);font-size:12px;font-weight:500;letter-spacing:.02em}
+.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.025em;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .v.sm2{font-size:20px}
+.kpi.hero{background:var(--pri-soft);border-color:transparent}
+.kpi.hero .v{color:var(--pri)}
+.kpi-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kpi ul{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.kpi li{display:flex;justify-content:space-between;gap:12px;color:var(--tx2);font-size:13px}
+.kpi li span:last-child{font-variant-numeric:tabular-nums;color:var(--tx)}
+
+/* Tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 16px;text-align:left;font-size:12px;font-weight:500;color:var(--mut);background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.nw{white-space:nowrap}
+td.wide{min-width:180px}
+th:first-child,td:first-child{padding-left:20px}th:last-child,td:last-child{padding-right:20px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--bg) 60%,transparent)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td small,.mut{color:var(--mut)}
+td small{display:block;font-size:12px}
+.neg{color:var(--neg)}.pos{color:var(--pos)}
+.empty{padding:40px 20px;text-align:center;color:var(--mut)}
+.foot{padding:12px 20px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+
+/* Controls */
+button{font:inherit;font-weight:500;padding:8px 14px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);color:var(--tx);cursor:pointer;transition:background .12s,border-color .12s,box-shadow .12s}
+button:hover{background:var(--bg)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring);border-color:var(--pri)}
+button.primary{background:var(--btn);border-color:var(--btn);color:#fff;box-shadow:0 1px 2px rgba(79,70,229,.3)}
+button.primary:hover{background:var(--btn-h);border-color:var(--btn-h)}
+button.primary:disabled{opacity:.5;cursor:not-allowed}
+button.danger{color:var(--neg)}
+button.sm{padding:4px 10px;font-size:13px;white-space:nowrap}
+.me-btns button.sm{padding:5px 6px;font-size:12.5px}
+button.sm.danger:hover{background:color-mix(in srgb,var(--neg) 9%,transparent);border-color:transparent}
+input,select{font:inherit;padding:8px 11px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--tx);max-width:100%;transition:border-color .12s,box-shadow .12s}
+input::placeholder{color:var(--mut)}
+input[type=checkbox]{accent-color:var(--btn);width:16px;height:16px;padding:0;cursor:pointer}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:16px 20px;border-bottom:1px solid var(--line)}
+.tools label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);font-weight:500}
+.tools .sp{flex:1}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:12px;color:var(--tx2);font-weight:500;vertical-align:middle}
+.tag.admin{background:var(--pri-soft);border-color:transparent;color:var(--pri)}
+.tag.off{color:var(--neg)}
+.tag.ok{color:var(--pos)}
+
+/* Dialog */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--tx);padding:24px;width:min(440px,94vw);box-shadow:var(--sh2)}
+dialog::backdrop{background:rgba(15,23,42,.4);backdrop-filter:blur(2px)}
+dialog h3{margin:0 0 18px;font-size:17px;font-weight:650;letter-spacing:-.01em}
+dialog label{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;font-size:13px;font-weight:500;color:var(--tx2)}
+dialog label input[type=checkbox]{align-self:flex-start}
+dialog input,dialog select{width:100%}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+
+/* Login */
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login{width:min(380px,100%);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:var(--sh2)}
+.login .logo{width:40px;height:40px;border-radius:11px;font-size:14px;margin-bottom:20px}
+.login h1{margin:0 0 4px;font-size:21px;font-weight:650;letter-spacing:-.02em}
+.login p{margin:0 0 24px;color:var(--mut)}
+.login label{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;font-size:13px;font-weight:500;color:var(--tx2)}
+.login input{width:100%}
+.login button{width:100%;padding:10px;margin-top:6px}
+.err{color:var(--neg);min-height:1.3em;font-size:13px}
+
+/* Misc */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:50;font-weight:500;box-shadow:var(--sh2)}
+code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:12px 0}
+pre code{border:0;padding:0;background:none}
+.doc p{margin:0 0 12px;color:var(--tx2)}
+.doc h3{margin:0 0 4px;font-size:15px}
+.stat{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--neg)}.dot.ok{background:var(--pos)}
+
+@media(max-width:860px){
+  .layout{display:block}
+  .side{position:sticky;top:0;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line);z-index:10}
+  .side nav{order:3;width:100%;flex-direction:row;overflow-x:auto;gap:4px}
+  .side nav a{white-space:nowrap;padding:7px 10px}
+  .nav-label{display:none}
+  .me{margin:0 0 0 auto;border:0;padding:0;flex-direction:row;align-items:center}
+  .mi,.av{display:none}
+  .me-btns button.sm{padding:5px 10px}
+  #view{padding:22px 16px 48px}
+  th,td{padding-left:14px;padding-right:14px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// === MOCK BACKEND (autonome, pas de serveur) ===
+// Mock backend JS — injecté dans index.html pour rendre le SPA autonome.
+// Intercepte window.fetch et simule toutes les routes API de server.mjs avec
+// des données en mémoire (banques algériennes, comptes, mouvements, users).
+(function () {
+  const CUR = 'DZD';
+  const uid = () => 'm-' + Math.random().toString(36).slice(2, 10);
+  const now = () => new Date().toISOString();
+  const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const toNum = (v) => (v === '' || v == null ? NaN : Number(String(v).replace(/\s/g, '').replace(',', '.')));
+  const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
+  const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+  const pubUser = (u) => ({ id: u.id, username: u.username, displayName: u.displayName || u.username, role: u.role, active: u.active, createdAt: u.createdAt });
+
+  // ----------------------------- Seed data -----------------------------
+  const banks = [
+    { id: 'b1', name: 'Banque Nationale d\'Algérie', code: 'BNA', notes: 'Banque principale', createdAt: now() },
+    { id: 'b2', name: 'Banque Extérieure d\'Algérie', code: 'BEA', notes: '', createdAt: now() },
+    { id: 'b3', name: 'Crédit Populaire d\'Algérie', code: 'CPA', notes: '', createdAt: now() },
+    { id: 'b4', name: 'CNEP-Banque', code: 'CNEP', notes: 'Épargne logement', createdAt: now() },
+  ];
+  const users = [
+    { id: 'u1', username: 'admin', displayName: 'Administrateur', role: 'admin', active: true, tokenVersion: 0, createdAt: now() },
+    { id: 'u2', username: 'compta', displayName: 'Service Comptabilité', role: 'user', active: true, tokenVersion: 0, createdAt: now() },
+  ];
+  const accounts = [
+    { id: 'a1', bankId: 'b1', label: 'Compte courant', number: '001234567890', currency: CUR, openingBalance: 500000, alertThreshold: 200000, ownerId: 'u1', createdAt: now() },
+    { id: 'a2', bankId: 'b1', label: 'Compte épargne', number: '001234567891', currency: CUR, openingBalance: 10000000, alertThreshold: null, ownerId: 'u1', createdAt: now() },
+    { id: 'a3', bankId: 'b2', label: 'Compte courant', number: '002998877665', currency: CUR, openingBalance: 1500000, alertThreshold: 500000, ownerId: 'u1', createdAt: now() },
+    { id: 'a4', bankId: 'b3', label: 'Compte courant', number: '003556677889', currency: CUR, openingBalance: 200000, alertThreshold: 0, ownerId: 'u2', createdAt: now() },
+    { id: 'a5', bankId: 'b4', label: 'Compte épargne logement', number: '004221100334', currency: CUR, openingBalance: 6000000, alertThreshold: null, ownerId: 'u1', createdAt: now() },
+  ];
+  const transactions = [];
+  const today = new Date();
+  const libCredit = ['Salaire net', 'Virement client', 'Acompte client', 'Virement reçu', 'Remboursement impôt', 'Loyer perçu'];
+  const libDebit = ['Loyer appartement', 'Facture Sonelgaz', 'Facture SEAAL', 'Carburant', 'Courses supermarché', 'Retrait DAB', 'Restaurant', 'Assurance auto', 'Abonnement internet', 'Pharmacie', 'Frais bancaires', 'Virement facture'];
+  const rand = (min, max) => Math.floor(min + Math.random() * (max - min));
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  let ref = 1;
+  const isoDay = (i) => { const d = new Date(today); d.setDate(d.getDate() - i); return d.toISOString().slice(0, 10); };
+  for (let i = 59; i >= 0; i--) {
+    const ds = isoDay(i);
+    // Salaire début de mois
+    if (i === 30 || i === 0) {
+      transactions.push({ id: uid(), accountId: 'a1', date: ds, label: 'Salaire net', reference: 'SAL-' + (ref++), debit: 0, credit: 285000, reconciled: true, source: 'n8n', createdAt: now() });
+    }
+    // Virement client périodique
+    if (i % 9 === 4) {
+      const acc = accounts[rand(0, 3)];
+      transactions.push({ id: uid(), accountId: acc.id, date: ds, label: 'Virement client — SARL Travaux Plus', reference: 'VIR-CLI-' + (ref++), debit: 0, credit: rand(120000, 480000), currency: CUR, reconciled: false, source: 'n8n', createdAt: now() });
+    }
+    // Dépenses
+    const nb = rand(0, 3);
+    for (let k = 0; k < nb; k++) {
+      const isCredit = Math.random() < 0.18;
+      const label = isCredit ? pick(libCredit) : pick(libDebit);
+      const amt = isCredit ? rand(15000, 90000) : rand(3500, 65000);
+      const acc = accounts[rand(0, accounts.length)];
+      transactions.push({
+        id: uid(), accountId: acc.id, date: ds, label, reference: 'OP-' + (ref++),
+        debit: isCredit ? 0 : amt, credit: isCredit ? amt : 0,
+        reconciled: Math.random() < 0.7, source: Math.random() < 0.3 ? 'n8n' : 'manuel', createdAt: now(),
+      });
+    }
+  }
+
+  // ------------------------------ Helpers ------------------------------
+  const bankOf = (id) => banks.find((b) => b.id === id);
+  const userOf = (id) => users.find((u) => u.id === id);
+  function balanceOf(acc) {
+    let b = acc.openingBalance || 0;
+    for (const t of transactions) if (t.accountId === acc.id) b += (t.credit || 0) - (t.debit || 0);
+    return round2(b);
+  }
+  function accountView(a) {
+    return { ...a, balance: balanceOf(a), bankName: bankOf(a.bankId)?.name || '?', ownerName: userOf(a.ownerId)?.username || '?' };
+  }
+  function txView(t) {
+    const a = accounts.find((x) => x.id === t.accountId);
+    return { ...t, accountLabel: a?.label || '?', accountNumber: a?.number || '', bankName: a ? bankOf(a.bankId)?.name || '?' : '?', currency: a?.currency || CUR };
+  }
+  function filterTx(accs, q) {
+    const ids = new Set(accs.map((a) => a.id));
+    const text = str(q.q).toLowerCase();
+    const limit = Math.min(Number(q.limit) || 500, 5000);
+    let items = transactions.filter((t) => ids.has(t.accountId));
+    if (q.accountId) items = items.filter((t) => t.accountId === q.accountId);
+    if (q.bankId) { const own = new Set(accs.filter((a) => a.bankId === q.bankId).map((a) => a.id)); items = items.filter((t) => own.has(t.accountId)); }
+    if (q.from) items = items.filter((t) => t.date >= q.from);
+    if (q.to) items = items.filter((t) => t.date <= q.to);
+    if (q.reconciled === 'true' || q.reconciled === 'false') items = items.filter((t) => t.reconciled === (q.reconciled === 'true'));
+    if (text) items = items.filter((t) => (t.label + ' ' + t.reference).toLowerCase().includes(text));
+    items.sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+    return { total: items.length, items: items.slice(0, limit).map(txView) };
+  }
+  function summary(accs) {
+    const out = banks.map((b) => {
+      const accsB = accs.filter((a) => a.bankId === b.id).map(accountView);
+      const balances = {};
+      for (const a of accsB) balances[a.currency] = round2((balances[a.currency] || 0) + a.balance);
+      return { id: b.id, name: b.name, code: b.code, accounts: accsB, balances };
+    }).filter((b) => b.accounts.length);
+    const totals = {};
+    for (const b of out) for (const [c, v] of Object.entries(b.balances)) totals[c] = round2((totals[c] || 0) + v);
+    return { banks: out, totals };
+  }
+  function createTx(acc, input, source) {
+    const date = str(input.date) || new Date().toISOString().slice(0, 10);
+    if (!isDate(date)) throw { status: 400, error: 'Date invalide (format AAAA-MM-JJ)' };
+    const label = str(input.label, 300);
+    if (!label) throw { status: 400, error: 'Libellé requis' };
+    let debit = 0, credit = 0;
+    if (input.amount !== undefined && input.amount !== '' && input.amount !== null) {
+      const a = toNum(input.amount);
+      if (!Number.isFinite(a) || a === 0) throw { status: 400, error: 'Montant invalide' };
+      if (a > 0) credit = a; else debit = -a;
+    } else {
+      debit = input.debit === undefined || input.debit === '' ? 0 : toNum(input.debit);
+      credit = input.credit === undefined || input.credit === '' ? 0 : toNum(input.credit);
+      if (!Number.isFinite(debit) || !Number.isFinite(credit) || debit < 0 || credit < 0) throw { status: 400, error: 'Montants invalides' };
+      if ((debit > 0) === (credit > 0)) throw { status: 400, error: 'Renseigner soit un débit, soit un crédit' };
+    }
+    const tx = { id: uid(), accountId: acc.id, date, label, reference: str(input.reference, 100), debit: round2(debit), credit: round2(credit), reconciled: !!input.reconciled, source, createdAt: now() };
+    transactions.push(tx);
+    return tx;
+  }
+  function accountPayload(body, existing) {
+    const bankId = body.bankId ?? existing?.bankId;
+    if (!bankOf(bankId)) throw { status: 400, error: 'Banque invalide' };
+    const label = str(body.label ?? existing?.label, 120);
+    if (!label) throw { status: 400, error: 'Intitulé requis' };
+    const number = str(body.number ?? existing?.number, 60);
+    if (number && accounts.some((a) => a.id !== existing?.id && a.number === number)) throw { status: 400, error: 'Ce numéro de compte existe déjà' };
+    const currency = str(body.currency ?? existing?.currency ?? CUR, 3).toUpperCase() || CUR;
+    const opening = body.openingBalance === undefined || body.openingBalance === '' ? existing?.openingBalance ?? 0 : toNum(body.openingBalance);
+    if (!Number.isFinite(opening)) throw { status: 400, error: 'Solde initial invalide' };
+    let alertThreshold = existing?.alertThreshold ?? null;
+    if (body.alertThreshold !== undefined) {
+      if (body.alertThreshold === '' || body.alertThreshold === null) alertThreshold = null;
+      else { alertThreshold = toNum(body.alertThreshold); if (!Number.isFinite(alertThreshold)) throw { status: 400, error: "Seuil d'alerte invalide" }; }
+    }
+    let ownerId = existing?.ownerId ?? 'u1';
+    if (body.ownerId && users.some((u) => u.id === body.ownerId)) ownerId = body.ownerId;
+    return { bankId, label, number, currency, openingBalance: round2(opening), alertThreshold, ownerId };
+  }
+
+  // ----------------------------- Session mock -----------------------------
+  // Auto-logué en admin pour la prévisualisation.
+  const SESSION = { user: users[0] };
+  const visibleAccounts = () => accounts; // admin voit tout
+
+  // ------------------------------ Router ------------------------------
+  async function handle(method, pathname, query, body) {
+    const m = method.toUpperCase();
+    // Auth
+    if (pathname === '/api/auth/login' && m === 'POST') {
+      const us = users.find((x) => x.username.toLowerCase() === String(body.username || '').toLowerCase());
+      if (us && us.active) { SESSION.user = us; return { user: pubUser(us) }; }
+      throw { status: 401, error: 'Identifiants invalides' };
+    }
+    if (pathname === '/api/auth/logout' && m === 'POST') { SESSION.user = null; return { ok: true }; }
+    if (pathname === '/api/auth/me') {
+      if (!SESSION.user) throw { status: 401, error: 'Non authentifié' };
+      return { user: pubUser(SESSION.user), defaultCurrency: CUR };
+    }
+    if (pathname === '/api/auth/password' && m === 'POST') return { ok: true };
+
+    // Banks
+    if (pathname === '/api/banks' && m === 'GET') return { items: banks };
+    if (pathname === '/api/banks' && m === 'POST') {
+      const name = str(body.name, 120);
+      if (!name) throw { status: 400, error: 'Nom requis' };
+      if (banks.some((b) => b.name.toLowerCase() === name.toLowerCase())) throw { status: 400, error: 'Cette banque existe déjà' };
+      const b = { id: uid(), name, code: str(body.code, 20), notes: str(body.notes, 500), createdAt: now() };
+      banks.push(b); return b;
+    }
+    let r = pathname.match(/^\/api\/banks\/(.+)$/);
+    if (r) {
+      const id = r[1], b = bankOf(id);
+      if (!b) throw { status: 404, error: 'Banque introuvable' };
+      if (m === 'PUT') {
+        const name = str(body.name, 120) || b.name;
+        if (banks.some((x) => x.id !== b.id && x.name.toLowerCase() === name.toLowerCase())) throw { status: 400, error: 'Cette banque existe déjà' };
+        b.name = name; b.code = str(body.code ?? b.code, 20); b.notes = str(body.notes ?? b.notes, 500);
+        return b;
+      }
+      if (m === 'DELETE') {
+        if (accounts.some((a) => a.bankId === id)) throw { status: 400, error: "Supprimez d'abord les comptes de cette banque" };
+        const i = banks.indexOf(b); banks.splice(i, 1); return { ok: true };
+      }
+    }
+
+    // Accounts
+    if (pathname === '/api/accounts' && m === 'GET') return { items: visibleAccounts().map(accountView) };
+    if (pathname === '/api/accounts' && m === 'POST') {
+      const a = { id: uid(), ...accountPayload(body, null), createdAt: now() };
+      accounts.push(a); return accountView(a);
+    }
+    r = pathname.match(/^\/api\/accounts\/(.+)$/);
+    if (r) {
+      const id = r[1], a = accounts.find((x) => x.id === id);
+      if (!a) throw { status: 404, error: 'Compte introuvable' };
+      if (m === 'PUT') { Object.assign(a, accountPayload(body, a)); return accountView(a); }
+      if (m === 'DELETE') {
+        for (let i = transactions.length - 1; i >= 0; i--) if (transactions[i].accountId === a.id) transactions.splice(i, 1);
+        const i = accounts.indexOf(a); accounts.splice(i, 1); return { ok: true };
+      }
+    }
+
+    // Transactions
+    if (pathname === '/api/transactions' && m === 'GET') return filterTx(visibleAccounts(), query);
+    if (pathname === '/api/transactions' && m === 'POST') {
+      const a = accounts.find((x) => x.id === body.accountId);
+      if (!a) throw { status: 400, error: 'Compte invalide' };
+      const tx = createTx(a, body, 'manuel');
+      return txView(tx);
+    }
+    r = pathname.match(/^\/api\/transactions\/(.+)$/);
+    if (r) {
+      const id = r[1], t = transactions.find((x) => x.id === id);
+      if (!t) throw { status: 404, error: 'Mouvement introuvable' };
+      const a = accounts.find((x) => x.id === t.accountId);
+      if (m === 'PUT') {
+        if (body.reconciled !== undefined && Object.keys(body).length === 1) {
+          t.reconciled = !!body.reconciled; return txView(t);
+        }
+        // Remplacement complet
+        const tmp = { debit: t.debit, credit: t.credit, date: t.date, label: t.label, reference: t.reference, ...body };
+        const idx = transactions.indexOf(t);
+        transactions.splice(idx, 1);
+        try {
+          const n = createTx(a, tmp, t.source);
+          n.id = t.id; n.createdAt = t.createdAt; n.reconciled = body.reconciled === undefined ? t.reconciled : !!body.reconciled;
+          transactions[idx] = n; return txView(n);
+        } catch (e) { transactions.splice(idx, 0, t); throw e; }
+      }
+      if (m === 'DELETE') {
+        const i = transactions.indexOf(t); transactions.splice(i, 1); return { ok: true };
+      }
+    }
+
+    // Dashboard
+    if (pathname === '/api/dashboard' && m === 'GET') {
+      const accs = visibleAccounts();
+      return { ...summary(accs), recent: filterTx(accs, { limit: 8 }).items };
+    }
+
+    // Users
+    if (pathname === '/api/users' && m === 'GET') return { items: users.map(pubUser) };
+    if (pathname === '/api/users' && m === 'POST') {
+      const username = str(body.username, 50);
+      if (!/^[A-Za-z0-9._@-]{3,50}$/.test(username)) throw { status: 400, error: 'Identifiant : 3 à 50 caractères' };
+      if (users.some((u) => u.username.toLowerCase() === username.toLowerCase())) throw { status: 400, error: 'Identifiant déjà utilisé' };
+      if (String(body.password || '').length < 8) throw { status: 400, error: 'Mot de passe : 8 caractères minimum' };
+      const role = body.role === 'admin' ? 'admin' : 'user';
+      const u = { id: uid(), username, displayName: str(body.displayName, 80) || username, role, active: true, tokenVersion: 0, createdAt: now() };
+      users.push(u); return pubUser(u);
+    }
+    r = pathname.match(/^\/api\/users\/(.+)$/);
+    if (r) {
+      const id = r[1], u = users.find((x) => x.id === id);
+      if (!u) throw { status: 404, error: 'Utilisateur introuvable' };
+      if (m === 'PUT') {
+        if (body.role) u.role = body.role === 'admin' ? 'admin' : 'user';
+        if (body.active !== undefined) u.active = !!body.active;
+        if (body.displayName !== undefined) u.displayName = str(body.displayName, 80) || u.username;
+        return pubUser(u);
+      }
+      if (m === 'DELETE') {
+        if (u.id === SESSION.user?.id) throw { status: 400, error: 'Vous ne pouvez pas supprimer votre propre compte' };
+        const i = users.indexOf(u); users.splice(i, 1); return { ok: true };
+      }
+    }
+
+    // Integrations info
+    if (pathname === '/api/integrations/info' && m === 'GET') {
+      return {
+        publicUrl: 'https://banque.mondomaine.com',
+        n8nKeyConfigured: true,
+        librechatKeyConfigured: true,
+        webhookConfigured: true,
+        lowBalance: null,
+      };
+    }
+
+    // OpenAPI
+    if (pathname === '/openapi.json' && m === 'GET') {
+      return {
+        openapi: '3.1.0',
+        info: { title: 'Suivi Bancaire', version: '1.0.0' },
+        servers: [{ url: 'https://banque.mondomaine.com' }],
+        paths: {},
+      };
+    }
+
+    if (pathname === '/' || pathname === '/index.html') {
+      return { __html: true };
+    }
+
+    throw { status: 404, error: 'Route introuvable' };
+  }
+
+  // ------------------------------ fetch override ------------------------------
+  window.fetch = async function (input, opts) {
+    const url = typeof input === 'string' ? input : input.url;
+    const method = (opts?.method || 'GET').toUpperCase();
+    let pathname = url, query = {};
+    if (url.includes('?')) {
+      const [p, qs] = url.split('?');
+      pathname = p;
+      query = Object.fromEntries(new URLSearchParams(qs));
+    }
+    // Strip leading hash if any
+    pathname = pathname.replace(/^#/, '');
+    let body = {};
+    if (opts?.body) { try { body = JSON.parse(opts.body); } catch { body = {}; } }
+    try {
+      const result = await handle(method, pathname, query, body);
+      if (result && result.__html) {
+        return { ok: true, status: 200, json: async () => ({}) };
+      }
+      return { ok: true, status: 200, json: async () => result };
+    } catch (e) {
+      const status = e?.status || 500;
+      const error = e?.error || 'Erreur interne';
+      return { ok: false, status, json: async () => ({ error }) };
+    }
+  };
+
+  // Marqueur global pour debug
+  window.__MOCK_BACKEND__ = true;
+  console.log('[mock-backend] Routes API simulées — auto-login admin, ' + banks.length + ' banques, ' + accounts.length + ' comptes, ' + transactions.length + ' mouvements');
+})();
+
+// === FIN MOCK BACKEND ===
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n, cur = 'DZD') => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0) + ' ' + cur;
+const cls = (n) => (n < 0 ? 'neg' : '');
+const state = { user: null, banks: [], accounts: [], users: [], filter: { accountId: '', from: '', to: '', q: '' }, txItems: [], currency: 'DZD' };
+
+const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const icons = {
+  dashboard: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  transactions: ic('<path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3-3m-3 3 3 3"/>'),
+  accounts: ic('<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/>'),
+  banks: ic('<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>'),
+  users: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.6-1.6-4.7-4-5.6"/>'),
+  integrations: ic('<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/>'),
+};
+
+async function api(p, o = {}) {
+  const r = await fetch(p, { method: o.method || 'GET', headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' }, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin' });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && state.user && p !== '/api/auth/login') { state.user = null; render(); }
+  if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+  return j;
+}
+function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
+const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
+const head = (title, sub = '', actions = '') => `<div class="ph"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="pa">${actions}</div></div>`;
+
+function formDialog(title, fields, init = {}) {
+  return new Promise((resolve) => {
+    const d = document.createElement('dialog');
+    const input = (f) => {
+      const v = init[f.name] ?? f.default ?? '';
+      if (f.type === 'select') return `<select name="${f.name}">${f.options.map((o) => `<option value="${esc(o.value)}" ${String(v) === String(o.value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
+      if (f.type === 'checkbox') return `<input type="checkbox" name="${f.name}" ${init[f.name] ?? f.default ? 'checked' : ''}>`;
+      return `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(v)}" ${f.required ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.autocomplete ? `autocomplete="${f.autocomplete}"` : ''}>`;
+    };
+    d.innerHTML = `<form><h3>${esc(title)}</h3>${fields.map((f) => `<label>${esc(f.label)}${input(f)}</label>`).join('')}<div class="row"><button type="button" data-x>Annuler</button><button class="primary">Enregistrer</button></div></form>`;
+    document.body.appendChild(d);
+    const done = (v) => { d.close(); d.remove(); resolve(v); };
+    d.querySelector('[data-x]').onclick = () => done(null);
+    d.addEventListener('cancel', () => done(null));
+    d.querySelector('form').onsubmit = (e) => {
+      e.preventDefault();
+      const out = {};
+      for (const f of fields) { const el = d.querySelector(`[name="${f.name}"]`); out[f.name] = f.type === 'checkbox' ? el.checked : el.value; }
+      done(out);
+    };
+    d.showModal();
+  });
+}
+
+/* ------------------------------- Connexion ------------------------------- */
+function loginView() {
+  $('#app').innerHTML = `<div class="login-wrap"><form class="login" id="lf"><div class="logo">SB</div><h1>Connexion</h1><p>Accédez à votre suivi bancaire.</p>
+    <label>Identifiant<input name="u" autocomplete="username" required autofocus></label>
+    <label>Mot de passe<input name="p" type="password" autocomplete="current-password" required></label>
+    <div class="err" id="le"></div><button class="primary">Se connecter</button></form></div>`;
+  $('#lf').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const r = await api('/api/auth/login', { method: 'POST', body: { username: e.target.u.value, password: e.target.p.value } });
+      state.user = r.user; await boot(); render();
+    } catch (er) { $('#le').textContent = er.message; }
+  };
+}
+
+/* --------------------------------- Shell --------------------------------- */
+const pages = [
+  ['dashboard', 'Tableau de bord'], ['transactions', 'Mouvements'], ['accounts', 'Comptes'], ['banks', 'Banques'],
+  ['users', 'Utilisateurs', true], ['integrations', 'Intégrations', true],
+];
+const route = () => (location.hash.slice(1) || 'dashboard');
+async function boot() {
+  const [b, a] = await Promise.all([api('/api/banks'), api('/api/accounts')]);
+  state.banks = b.items; state.accounts = a.items;
+  if (state.user.role === 'admin') state.users = (await api('/api/users')).items;
+}
+function shell(content) {
+  const r = route(), admin = state.user.role === 'admin';
+  const link = (p) => `<a href="#${p[0]}" class="${r === p[0] ? 'on' : ''}">${icons[p[0]]}<span>${p[1]}</span></a>`;
+  $('#app').innerHTML = `<div class="layout"><aside class="side">
+    <div class="brand"><span class="logo">SB</span>Suivi Bancaire</div>
+    <nav>${pages.filter((p) => !p[2]).map(link).join('')}${admin ? `<div class="nav-label">Administration</div>${pages.filter((p) => p[2]).map(link).join('')}` : ''}</nav>
+    <div class="me"><div class="me-id"><div class="av">${esc((state.user.displayName || '?')[0].toUpperCase())}</div><div class="mi"><b>${esc(state.user.displayName)}</b><span>${admin ? 'Administrateur' : 'Utilisateur'}</span></div></div>
+    <div class="me-btns"><button class="sm" id="pw">Mot de passe</button><button class="sm" id="lo">Quitter</button></div></div></aside>
+    <main id="view">${content}</main></div>`;
+  $('#lo').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); state.user = null; render(); };
+  $('#pw').onclick = guard(async () => {
+    const v = await formDialog('Changer le mot de passe', [{ name: 'current', label: 'Mot de passe actuel', type: 'password', required: true }, { name: 'next', label: 'Nouveau mot de passe (8 caractères min.)', type: 'password', required: true }]);
+    if (!v) return; await api('/api/auth/password', { method: 'POST', body: v }); toast('Mot de passe modifié');
+  });
+}
+async function render() {
+  if (!state.user) {
+    try { const r = await api('/api/auth/me'); state.user = r.user; state.currency = r.defaultCurrency; await boot(); } catch { return loginView(); }
+  }
+  const r = route();
+  shell('<p class="mut">Chargement…</p>');
+  try { await ({ dashboard, transactions, accounts, banks, users, integrations }[r] || dashboard)(); } catch (e) { $('#view').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
+}
+window.addEventListener('hashchange', render);
+
+/* ------------------------------ Tableau de bord ------------------------------ */
+async function dashboard() {
+  const d = await api('/api/dashboard');
+  const totals = Object.entries(d.totals);
+  $('#view').innerHTML = head('Tableau de bord', 'Vue d\'ensemble de vos soldes') +
+  `<div class="grid">${totals.length ? totals.map(([c, v]) => `<div class="card kpi hero"><div class="l">Solde total · ${esc(c)}</div><div class="v ${cls(v)}">${money(v, c)}</div></div>`).join('') : '<div class="card kpi"><div class="l">Aucun compte pour le moment</div><div class="v sm2 mut">Ajoutez un compte pour commencer</div></div>'}</div>
+  <div class="grid">${d.banks.map((b) => `<div class="card kpi"><div class="kpi-top"><div class="l">${esc(b.name)}</div>${b.code ? `<span class="tag">${esc(b.code)}</span>` : ''}</div>${Object.entries(b.balances).map(([c, v]) => `<div class="v ${cls(v)}">${money(v, c)}</div>`).join('')}<ul>${b.accounts.map((a) => `<li><span>${esc(a.label)}</span><span>${money(a.balance, a.currency)}</span></li>`).join('')}</ul></div>`).join('')}</div>
+  <div class="card"><div class="card-h"><h3>Derniers mouvements</h3><a href="#transactions">Tout voir</a></div>${txTable(d.recent, false)}</div>`;
+}
+
+/* -------------------------------- Mouvements -------------------------------- */
+function txTable(items, actions = true) {
+  if (!items.length) return '<div class="empty">Aucun mouvement.</div>';
+  return `<div class="scroll"><table><thead><tr><th>Date</th><th>Compte</th><th>Libellé</th><th>Réf.</th><th class="n">Montant</th>${actions ? '<th>Rapp.</th><th></th>' : ''}</tr></thead><tbody>${items.map((t) => `<tr>
+    <td class="nw">${esc(t.date)}</td><td class="nw">${esc(t.accountLabel)}<small>${esc(t.bankName)}</small></td><td class="wide">${esc(t.label)}${t.source && t.source !== 'manuel' ? ` <span class="tag">${esc(t.source)}</span>` : ''}</td><td class="mut nw">${esc(t.reference)}</td>
+    ${t.debit ? `<td class="n neg">− ${money(t.debit, t.currency)}</td>` : `<td class="n pos">+ ${money(t.credit, t.currency)}</td>`}
+    ${actions ? `<td><input type="checkbox" data-rec="${t.id}" ${t.reconciled ? 'checked' : ''}></td><td class="n"><button class="sm" data-edit="${t.id}">Modifier</button> <button class="sm danger" data-del="${t.id}">Supprimer</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+}
+const txFields = () => [
+  { name: 'accountId', label: 'Compte', type: 'select', options: state.accounts.map((a) => ({ value: a.id, label: `${a.bankName} — ${a.label}` })) },
+  { name: 'date', label: 'Date', type: 'date', required: true },
+  { name: 'label', label: 'Libellé', required: true },
+  { name: 'reference', label: 'Référence (optionnel)' },
+  { name: 'debit', label: 'Débit (sortie)', type: 'number', step: '0.01' },
+  { name: 'credit', label: 'Crédit (entrée)', type: 'number', step: '0.01' },
+];
+async function transactions() {
+  const f = state.filter;
+  const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
+  const r = await api('/api/transactions?' + qs);
+  state.txItems = r.items;
+  $('#view').innerHTML = head('Mouvements', 'Entrées et sorties de vos comptes', `<button id="exp">Exporter CSV</button><button class="primary" id="add" ${state.accounts.length ? '' : 'disabled'}>Nouveau mouvement</button>`) +
+  `<div class="card">
+  <div class="tools">
+    <label>Compte<select id="fa"><option value="">Tous les comptes</option>${state.accounts.map((a) => `<option value="${a.id}" ${f.accountId === a.id ? 'selected' : ''}>${esc(a.bankName)} — ${esc(a.label)}</option>`).join('')}</select></label>
+    <label>Du<input type="date" id="ff" value="${f.from}"></label><label>Au<input type="date" id="ft" value="${f.to}"></label>
+    <label>Recherche<input id="fq" value="${esc(f.q)}" placeholder="Libellé, référence"></label>
+    <button id="fgo">Filtrer</button></div>
+  ${txTable(r.items)}<div class="foot">${r.items.length} affiché(s) sur ${r.total}</div></div>`;
+  $('#fgo').onclick = () => { Object.assign(state.filter, { accountId: $('#fa').value, from: $('#ff').value, to: $('#ft').value, q: $('#fq').value }); render(); };
+  $('#fq').onkeydown = (e) => { if (e.key === 'Enter') $('#fgo').click(); };
+  $('#exp').onclick = exportCsv;
+  $('#add').onclick = guard(async () => {
+    const v = await formDialog('Nouveau mouvement', txFields(), { date: new Date().toISOString().slice(0, 10), accountId: f.accountId });
+    if (!v) return; await api('/api/transactions', { method: 'POST', body: v }); await boot(); render();
+  });
+  $('#view').onclick = guard(async (e) => {
+    const t = e.target, id = t.dataset.del || t.dataset.edit || t.dataset.rec;
+    if (!id) return;
+    if (t.dataset.rec) { await api('/api/transactions/' + id, { method: 'PUT', body: { reconciled: t.checked } }); return; }
+    if (t.dataset.del) { if (!confirm('Supprimer ce mouvement ?')) return; await api('/api/transactions/' + id, { method: 'DELETE' }); await boot(); return render(); }
+    const tx = state.txItems.find((x) => x.id === id);
+    const fields = txFields().filter((x) => x.name !== 'accountId');
+    const v = await formDialog('Modifier le mouvement', fields, { ...tx, debit: tx.debit || '', credit: tx.credit || '' });
+    if (!v) return; await api('/api/transactions/' + id, { method: 'PUT', body: v }); await boot(); render();
+  });
+}
+function exportCsv() {
+  const q = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Date', 'Banque', 'Compte', 'Libellé', 'Référence', 'Débit', 'Crédit', 'Devise', 'Rapproché'].map(q).join(';')];
+  for (const t of state.txItems) rows.push([t.date, t.bankName, t.accountLabel, t.label, t.reference, String(t.debit).replace('.', ','), String(t.credit).replace('.', ','), t.currency, t.reconciled ? 'oui' : 'non'].map(q).join(';'));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'mouvements-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+}
+
+/* ---------------------------------- Comptes ---------------------------------- */
+async function accounts() {
+  const admin = state.user.role === 'admin';
+  const list = (await api('/api/accounts')).items; state.accounts = list;
+  $('#view').innerHTML = head('Comptes', 'Vos comptes bancaires et leurs soldes', '<button class="primary" id="add">Nouveau compte</button>') +
+  `<div class="card scroll">${list.length ? `<table><thead><tr><th>Banque</th><th>Intitulé</th><th>N° compte</th>${admin ? '<th>Propriétaire</th>' : ''}<th class="n">Solde</th><th></th></tr></thead><tbody>${list.map((a) => `<tr><td>${esc(a.bankName)}</td><td>${esc(a.label)}</td><td class="mut">${esc(a.number)}</td>${admin ? `<td>${esc(a.ownerName)}</td>` : ''}<td class="n ${cls(a.balance)}">${money(a.balance, a.currency)}</td><td class="n"><button class="sm" data-edit="${a.id}">Modifier</button> <button class="sm danger" data-del="${a.id}">Supprimer</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Aucun compte. Créez le premier pour commencer.</div>'}</div>`;
+  const fields = () => [
+    { name: 'bankId', label: 'Banque', type: 'select', options: state.banks.map((b) => ({ value: b.id, label: b.name })) },
+    { name: 'label', label: 'Intitulé du compte', required: true },
+    { name: 'number', label: 'N° de compte / RIB' },
+    { name: 'currency', label: 'Devise', default: state.currency },
+    { name: 'openingBalance', label: 'Solde initial', type: 'number', step: '0.01', default: 0 },
+    { name: 'alertThreshold', label: 'Seuil d\'alerte solde bas (optionnel)', type: 'number', step: '0.01' },
+    ...(admin ? [{ name: 'ownerId', label: 'Propriétaire', type: 'select', options: state.users.map((u) => ({ value: u.id, label: u.username })) }] : []),
+  ];
+  $('#add').onclick = guard(async () => {
+    const v = await formDialog('Nouveau compte', fields(), { ownerId: state.user.id }); if (!v) return;
+    await api('/api/accounts', { method: 'POST', body: v }); await boot(); render();
+  });
+  $('#view').onclick = guard(async (e) => {
+    const t = e.target;
+    if (t.dataset.del) { if (!confirm('Supprimer ce compte ET tous ses mouvements ?')) return; await api('/api/accounts/' + t.dataset.del, { method: 'DELETE' }); await boot(); render(); }
+    if (t.dataset.edit) {
+      const a = list.find((x) => x.id === t.dataset.edit);
+      const v = await formDialog('Modifier le compte', fields(), a); if (!v) return;
+      await api('/api/accounts/' + a.id, { method: 'PUT', body: v }); await boot(); render();
+    }
+  });
+}
+
+/* ---------------------------------- Banques ---------------------------------- */
+async function banks() {
+  const admin = state.user.role === 'admin';
+  $('#view').innerHTML = head('Banques', 'Établissements disponibles', admin ? '<button class="primary" id="add">Nouvelle banque</button>' : '') +
+  `<div class="card scroll"><table><thead><tr><th>Nom</th><th>Code</th><th>Notes</th>${admin ? '<th></th>' : ''}</tr></thead><tbody>${state.banks.map((b) => `<tr><td>${esc(b.name)}</td><td>${b.code ? `<span class="tag">${esc(b.code)}</span>` : ''}</td><td class="mut">${esc(b.notes)}</td>${admin ? `<td class="n"><button class="sm" data-edit="${b.id}">Modifier</button> <button class="sm danger" data-del="${b.id}">Supprimer</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  if (!admin) return;
+  const fields = [{ name: 'name', label: 'Nom', required: true }, { name: 'code', label: 'Code' }, { name: 'notes', label: 'Notes' }];
+  $('#add').onclick = guard(async () => { const v = await formDialog('Nouvelle banque', fields); if (!v) return; await api('/api/banks', { method: 'POST', body: v }); await boot(); render(); });
+  $('#view').onclick = guard(async (e) => {
+    const t = e.target;
+    if (t.dataset.del) { if (!confirm('Supprimer cette banque ?')) return; await api('/api/banks/' + t.dataset.del, { method: 'DELETE' }); await boot(); render(); }
+    if (t.dataset.edit) { const b = state.banks.find((x) => x.id === t.dataset.edit); const v = await formDialog('Modifier la banque', fields, b); if (!v) return; await api('/api/banks/' + b.id, { method: 'PUT', body: v }); await boot(); render(); }
+  });
+}
+
+/* ------------------------------- Utilisateurs -------------------------------- */
+async function users() {
+  state.users = (await api('/api/users')).items;
+  $('#view').innerHTML = head('Utilisateurs', 'Gérez les accès à l\'application', '<button class="primary" id="add">Nouvel utilisateur</button>') +
+  `<div class="card scroll"><table><thead><tr><th>Identifiant</th><th>Nom</th><th>Rôle</th><th>Statut</th><th></th></tr></thead><tbody>${state.users.map((u) => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td><span class="tag ${u.role === 'admin' ? 'admin' : ''}">${u.role === 'admin' ? 'Administrateur' : 'Utilisateur'}</span></td><td>${u.active ? '<span class="tag ok">Actif</span>' : '<span class="tag off">Désactivé</span>'}</td><td class="n"><button class="sm" data-edit="${u.id}">Modifier</button> <button class="sm danger" data-del="${u.id}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>`;
+  const roles = [{ value: 'user', label: 'Utilisateur' }, { value: 'admin', label: 'Administrateur' }];
+  $('#add').onclick = guard(async () => {
+    const v = await formDialog('Nouvel utilisateur', [{ name: 'username', label: 'Identifiant', required: true, autocomplete: 'off' }, { name: 'displayName', label: 'Nom affiché' }, { name: 'password', label: 'Mot de passe (8 min.)', type: 'password', required: true, autocomplete: 'new-password' }, { name: 'role', label: 'Rôle', type: 'select', options: roles }]);
+    if (!v) return; await api('/api/users', { method: 'POST', body: v }); render();
+  });
+  $('#view').onclick = guard(async (e) => {
+    const t = e.target;
+    if (t.dataset.del) { if (!confirm('Supprimer cet utilisateur ?')) return; await api('/api/users/' + t.dataset.del, { method: 'DELETE' }); render(); }
+    if (t.dataset.edit) {
+      const u = state.users.find((x) => x.id === t.dataset.edit);
+      const v = await formDialog('Modifier ' + u.username, [{ name: 'displayName', label: 'Nom affiché' }, { name: 'role', label: 'Rôle', type: 'select', options: roles }, { name: 'active', label: 'Compte actif', type: 'checkbox' }, { name: 'password', label: 'Nouveau mot de passe (laisser vide = inchangé)', type: 'password', autocomplete: 'new-password' }], u);
+      if (!v) return; if (!v.password) delete v.password;
+      await api('/api/users/' + u.id, { method: 'PUT', body: v }); render();
+    }
+  });
+}
+
+/* -------------------------------- Intégrations -------------------------------- */
+async function integrations() {
+  const i = await api('/api/integrations/info');
+  const st = (ok, label) => `<span class="stat"><span class="dot ${ok ? 'ok' : ''}"></span>${label} : ${ok ? 'configuré' : 'non configuré'}</span>`;
+  $('#view').innerHTML = head('Intégrations', 'Connexion à n8n et LibreChat') +
+  `<div class="card pad doc"><h3>n8n</h3>
+    <p>${st(i.n8nKeyConfigured, 'Clé API')}${st(i.webhookConfigured, 'Webhook sortant')}</p>
+    <p>Dans un nœud <b>HTTP Request</b>, ajoutez l'en-tête <code>x-api-key</code> avec la valeur de <code>N8N_API_KEY</code>.</p>
+    <pre>GET  ${esc(i.publicUrl)}/api/integrations/summary
+GET  ${esc(i.publicUrl)}/api/integrations/transactions?from=2026-01-01&amp;q=loyer
+POST ${esc(i.publicUrl)}/api/integrations/transactions
+     {"transactions":[{"accountNumber":"00123...","date":"2026-12-01","label":"Virement","amount":-15000,"reference":"VIR-001"}]}</pre>
+    <p class="mut">Montant <code>amount</code> négatif = débit, positif = crédit (ou utilisez <code>debit</code> / <code>credit</code>). Une <code>reference</code> déjà présente sur le compte est ignorée (anti-doublon). Événements du webhook : <code>transaction.created</code>, <code>account.low_balance</code>, <code>user.created</code>.</p></div>
+  <div class="card pad doc"><h3>LibreChat</h3>
+    <p>${st(i.librechatKeyConfigured, 'Clé API (lecture seule)')}</p>
+    <p>Dans LibreChat : <b>Agents → Actions → Ajouter</b>, importez le schéma depuis <a href="/openapi.json" target="_blank"><code>${esc(i.publicUrl)}/openapi.json</code></a>, authentification <b>Bearer</b> avec la valeur de <code>LIBRECHAT_API_KEY</code>.
+    L'agent pourra répondre à « quel est mon solde BNA ? » ou « liste les débits de novembre ».</p></div>`;
+}
+
+render();
+</script>
+</body>
+</html>
