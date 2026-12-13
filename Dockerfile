@@ -1,23 +1,29 @@
-FROM node:22-alpine
-
+# Dockerfile minimaliste pour Coolify & Docker (Node 22, zéro compilation native)
+FROM node:22-slim
 WORKDIR /app
-ENV NODE_ENV=production
 
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+# curl pour le healthcheck
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl \
+ && rm -rf /var/lib/apt/lists/*
 
-COPY server.mjs index.html ./
+# Dépendances applicatives (exceljs, pdfkit, unpdf, pg)
+COPY package.json package-lock.json /app/
+RUN npm ci --no-audit --no-fund --omit=dev
 
-RUN mkdir -p /data && chown -R node:node /data /app
-USER node
+# Code applicatif
+COPY server.mjs /app/server.mjs
+COPY index.html /app/index.html
 
-ENV DATA_DIR=/data \
-    PORT=3000
+ENV NODE_NO_WARNINGS=1 PORT=3000 DATA_DIR=/data
+
+# Validation syntaxique au build
+RUN node --check /app/server.mjs
 
 VOLUME /data
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
+  CMD curl -fs http://localhost:3000/health || exit 1
 
-CMD ["node", "server.mjs"]
+CMD ["node", "/app/server.mjs"]

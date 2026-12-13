@@ -1,19 +1,22 @@
 {
   "name": "suivi-bancaire",
   "version": "1.0.0",
-  "description": "Suivi des banques, comptes et mouvements - connecté à n8n et LibreChat",
+  "description": "Suivi Bancaire & Archive des Chèques — Relevés bancaires PDF/Excel, suivi des chèques par numéro, rapprochement, alertes d'écart et exports Excel/PDF. Réalisé par Mounir Chellat.",
+  "private": true,
   "type": "module",
   "main": "server.mjs",
-  "private": true,
   "scripts": {
-    "start": "node server.mjs"
-  },
-  "engines": {
-    "node": ">=20"
+    "start": "node server.mjs",
+    "check": "node --check server.mjs"
   },
   "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "express": "^4.21.2",
-    "jsonwebtoken": "^9.0.2"
-  }
+    "exceljs": "^4.4.0",
+    "pdfkit": "^0.17.1",
+    "pg": "^8.13.1",
+    "unpdf": "^0.12.1"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
 }

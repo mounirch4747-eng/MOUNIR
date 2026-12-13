@@ -1,855 +1,2102 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Suivi Bancaire</title>
-<style>
-:root{
-  --bg:#f8f9fb;--surface:#fff;--line:#eceef3;--line2:#dfe3ea;
-  --tx:#0f172a;--tx2:#475569;--mut:#8a94a6;
-  --pri:#4f46e5;--pri-soft:#eef0ff;--btn:#4f46e5;--btn-h:#4338ca;
-  --neg:#dc2626;--pos:#059669;
-  --ring:rgba(79,70,229,.18);--sh:0 1px 2px rgba(16,24,40,.05);--sh2:0 24px 48px -12px rgba(16,24,40,.22);
-}
-@media(prefers-color-scheme:dark){:root{
-  --bg:#0a0c11;--surface:#11141b;--line:#1c212b;--line2:#292f3b;
-  --tx:#f1f5f9;--tx2:#a6b0c3;--mut:#6b7488;
-  --pri:#a5b4fc;--pri-soft:rgba(129,140,248,.13);--btn:#6366f1;--btn-h:#7c83f5;
-  --neg:#f87171;--pos:#34d399;
-  --ring:rgba(129,140,248,.28);--sh:none;--sh2:0 24px 56px -12px rgba(0,0,0,.7);
-}}
-*{box-sizing:border-box}
-html{-webkit-font-smoothing:antialiased}
-body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;background:var(--bg);color:var(--tx)}
-a{color:var(--pri);text-decoration:none}a:hover{text-decoration:underline}
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Suivi Bancaire — Comptes &amp; Archive des Chèques</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --sf: #ffffff;
+      --sf2: #fbfbfd;
+      --line: #eceef3;
+      --line2: #dfe3ec;
+      --tx: #0f172a;
+      --mu: #64748b;
+      --mu2: #94a3b8;
+      --ac: #4f46e5;
+      --ac2: #eef2ff;
+      --ac3: #6366f1;
+      --ok: #059669;
+      --okb: #ecfdf5;
+      --er: #dc2626;
+      --erb: #fef2f2;
+      --wa: #d97706;
+      --wab: #fffbeb;
+      --in: #2563eb;
+      --inb: #eff6ff;
+      --sh: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+      --sh2: 0 6px 20px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --r: 10px;
+      --r2: 14px;
+      --sb: 248px;
+      color-scheme: light;
+    }
+    [data-theme="dark"] {
+      --bg: #0b0f1a;
+      --sf: #131826;
+      --sf2: #171c2c;
+      --line: #1f2738;
+      --line2: #2a3346;
+      --tx: #e6e8ee;
+      --mu: #94a3b8;
+      --mu2: #64748b;
+      --ac: #6366f1;
+      --ac2: #1e2440;
+      --ac3: #818cf8;
+      --ok: #10b981;
+      --okb: #0a2018;
+      --er: #f87171;
+      --erb: #2a1010;
+      --wa: #fbbf24;
+      --wab: #2a1e08;
+      --in: #60a5fa;
+      --inb: #0e1a2e;
+      --sh: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --sh2: 0 8px 24px rgba(0, 0, 0, 0.45);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--tx);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: var(--sb) 1fr;
+      min-height: 100vh;
+      transition: grid-template-columns .2s ease;
+    }
+    body.sb-collapsed { grid-template-columns: 70px 1fr; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.85em; }
 
-/* Layout */
-.layout{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
-.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:20px;padding:18px 12px;background:var(--surface);border-right:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px;padding:2px 8px;font-weight:600;font-size:15px;letter-spacing:-.01em}
-.logo{width:28px;height:28px;border-radius:8px;background:var(--btn);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.02em}
-.side nav{display:flex;flex-direction:column;gap:2px}
-.side nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--tx2);font-weight:500;text-decoration:none}
-.side nav a svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.side nav a:hover{background:var(--bg);color:var(--tx)}
-.side nav a.on{background:var(--pri-soft);color:var(--pri)}
-.nav-label{padding:0 10px;margin:6px 0 -8px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
-.me{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
-.me-id{display:flex;align-items:center;gap:10px;padding:0 4px}
-.av{width:32px;height:32px;border-radius:50%;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
-.mi{display:flex;flex-direction:column;line-height:1.25;min-width:0}
-.mi b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mi span{color:var(--mut);font-size:12px}
-.me-btns{display:flex;gap:6px}.me-btns button{flex:1}
-#view{width:100%;min-width:0;max-width:1120px;margin:0 auto;padding:36px 40px 60px}
+    /* Sidebar */
+    aside {
+      background: var(--sf);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 16px 12px;
+      gap: 6px;
+      overflow-y: auto;
+      z-index: 40;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px 12px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 6px;
+    }
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--ac), var(--ac3));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+    }
+    .brand-txt { min-width: 0; overflow: hidden; }
+    .brand-txt h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+    .brand-txt span { font-size: 11px; color: var(--mu); display: block; white-space: nowrap; }
+    body.sb-collapsed .brand-txt,
+    body.sb-collapsed #nav .lbl,
+    body.sb-collapsed #nav .sec,
+    body.sb-collapsed #nav .navb,
+    body.sb-collapsed .sb-foot-txt { display: none; }
 
-/* Page header */
-.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
-.ph h1{margin:0;font-size:22px;font-weight:650;letter-spacing:-.02em}
-.ph p{margin:3px 0 0;color:var(--mut)}
-.pa{display:flex;gap:8px;flex-wrap:wrap}
+    #nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    #nav .sec {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--mu2);
+      margin: 12px 8px 4px;
+    }
+    #nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      color: var(--mu);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 13.5px;
+      position: relative;
+      cursor: pointer;
+      transition: background .12s, color .12s;
+    }
+    #nav a:hover { background: var(--sf2); color: var(--tx); }
+    #nav a.on { background: var(--ac2); color: var(--ac); font-weight: 600; }
+    #nav a.on::before {
+      content: "";
+      position: absolute;
+      left: -12px;
+      top: 7px;
+      bottom: 7px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--ac);
+    }
+    .navb {
+      margin-left: auto;
+      background: var(--er);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      border-radius: 99px;
+      padding: 1px 7px;
+      min-width: 20px;
+      text-align: center;
+    }
+    .navb.wa { background: var(--wa); }
+    .ic { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Cards */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);margin-bottom:20px;overflow:hidden}
-.card.pad{padding:20px}
-.card-h{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
-.card-h h3{margin:0;font-size:14px;font-weight:600}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));margin-bottom:20px}
-.grid .card{margin:0}
-.kpi{padding:20px}
-.kpi .l{color:var(--mut);font-size:12px;font-weight:500;letter-spacing:.02em}
-.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.025em;margin-top:6px;font-variant-numeric:tabular-nums}
-.kpi .v.sm2{font-size:20px}
-.kpi.hero{background:var(--pri-soft);border-color:transparent}
-.kpi.hero .v{color:var(--pri)}
-.kpi-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.kpi ul{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
-.kpi li{display:flex;justify-content:space-between;gap:12px;color:var(--tx2);font-size:13px}
-.kpi li span:last-child{font-variant-numeric:tabular-nums;color:var(--tx)}
+    .sb-foot {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sb-actions { display: flex; gap: 6px; }
+    .sb-credit { font-size: 11px; color: var(--mu2); text-align: center; padding: 4px 0 0; }
 
-/* Tables */
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse}
-th{padding:10px 16px;text-align:left;font-size:12px;font-weight:500;color:var(--mut);background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
-td.nw{white-space:nowrap}
-td.wide{min-width:180px}
-th:first-child,td:first-child{padding-left:20px}th:last-child,td:last-child{padding-right:20px}
-tbody tr:last-child td{border-bottom:0}
-tbody tr:hover td{background:color-mix(in srgb,var(--bg) 60%,transparent)}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td small,.mut{color:var(--mut)}
-td small{display:block;font-size:12px}
-.neg{color:var(--neg)}.pos{color:var(--pos)}
-.empty{padding:40px 20px;text-align:center;color:var(--mut)}
-.foot{padding:12px 20px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+    /* Main layout */
+    main { min-width: 0; display: flex; flex-direction: column; }
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--sf);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .top-left h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #view { padding: 22px 24px 48px; max-width: 1440px; width: 100%; margin: 0 auto; }
 
-/* Controls */
-button{font:inherit;font-weight:500;padding:8px 14px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);color:var(--tx);cursor:pointer;transition:background .12s,border-color .12s,box-shadow .12s}
-button:hover{background:var(--bg)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring);border-color:var(--pri)}
-button.primary{background:var(--btn);border-color:var(--btn);color:#fff;box-shadow:0 1px 2px rgba(79,70,229,.3)}
-button.primary:hover{background:var(--btn-h);border-color:var(--btn-h)}
-button.primary:disabled{opacity:.5;cursor:not-allowed}
-button.danger{color:var(--neg)}
-button.sm{padding:4px 10px;font-size:13px;white-space:nowrap}
-.me-btns button.sm{padding:5px 6px;font-size:12.5px}
-button.sm.danger:hover{background:color-mix(in srgb,var(--neg) 9%,transparent);border-color:transparent}
-input,select{font:inherit;padding:8px 11px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--tx);max-width:100%;transition:border-color .12s,box-shadow .12s}
-input::placeholder{color:var(--mut)}
-input[type=checkbox]{accent-color:var(--btn);width:16px;height:16px;padding:0;cursor:pointer}
-.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:16px 20px;border-bottom:1px solid var(--line)}
-.tools label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);font-weight:500}
-.tools .sp{flex:1}
-.tag{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:12px;color:var(--tx2);font-weight:500;vertical-align:middle}
-.tag.admin{background:var(--pri-soft);border-color:transparent;color:var(--pri)}
-.tag.off{color:var(--neg)}
-.tag.ok{color:var(--pos)}
+    /* Buttons & inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--line2);
+      background: var(--sf);
+      color: var(--tx);
+      transition: all .14s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--sf2); border-color: var(--mu2); }
+    .btn.p { background: var(--ac); color: #fff; border-color: var(--ac); }
+    .btn.p:hover { background: #4338ca; border-color: #4338ca; }
+    .btn.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .btn.ok:hover { opacity: .92; }
+    .btn.er { background: var(--erb); color: var(--er); border-color: rgba(220, 38, 38, .25); }
+    .btn.er:hover { background: var(--er); color: #fff; }
+    .btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .btn.icon { padding: 7px; width: 34px; height: 34px; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
 
-/* Dialog */
-dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--tx);padding:24px;width:min(440px,94vw);box-shadow:var(--sh2)}
-dialog::backdrop{background:rgba(15,23,42,.4);backdrop-filter:blur(2px)}
-dialog h3{margin:0 0 18px;font-size:17px;font-weight:650;letter-spacing:-.01em}
-dialog label{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;font-size:13px;font-weight:500;color:var(--tx2)}
-dialog label input[type=checkbox]{align-self:flex-start}
-dialog input,dialog select{width:100%}
-.row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+    input[type="text"], input[type="number"], input[type="date"], input[type="search"], select, textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--line2);
+      border-radius: 8px;
+      background: var(--sf);
+      color: var(--tx);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color .14s, box-shadow .14s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--ac);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+    label.fl { display: block; font-size: 12px; font-weight: 600; color: var(--mu); margin-bottom: 4px; }
 
-/* Login */
-.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}
-.login{width:min(380px,100%);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:var(--sh2)}
-.login .logo{width:40px;height:40px;border-radius:11px;font-size:14px;margin-bottom:20px}
-.login h1{margin:0 0 4px;font-size:21px;font-weight:650;letter-spacing:-.02em}
-.login p{margin:0 0 24px;color:var(--mut)}
-.login label{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;font-size:13px;font-weight:500;color:var(--tx2)}
-.login input{width:100%}
-.login button{width:100%;padding:10px;margin-top:6px}
-.err{color:var(--neg);min-height:1.3em;font-size:13px}
+    /* Cards & grids */
+    .card {
+      background: var(--sf);
+      border: 1px solid var(--line);
+      border-radius: var(--r2);
+      box-shadow: var(--sh);
+      padding: 18px;
+    }
+    .card-h {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-h h3 { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--sf);
+      border: 1px solid var(--line);
+      border-radius: var(--r2);
+      padding: 16px 18px;
+      box-shadow: var(--sh);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--ac); }
+    .kpi.ok::before { background: var(--ok); }
+    .kpi.wa::before { background: var(--wa); }
+    .kpi.er::before { background: var(--er); }
+    .kpi-l { font-size: 11.5px; font-weight: 600; color: var(--mu); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-v { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+    .kpi-s { font-size: 12px; color: var(--mu); }
 
-/* Misc */
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:50;font-weight:500;box-shadow:var(--sh2)}
-code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
-pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:12px 0}
-pre code{border:0;padding:0;background:none}
-.doc p{margin:0 0 12px;color:var(--tx2)}
-.doc h3{margin:0 0 4px;font-size:15px}
-.stat{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--neg)}.dot.ok{background:var(--pos)}
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .full { grid-column: 1 / -1; }
 
-@media(max-width:860px){
-  .layout{display:block}
-  .side{position:sticky;top:0;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line);z-index:10}
-  .side nav{order:3;width:100%;flex-direction:row;overflow-x:auto;gap:4px}
-  .side nav a{white-space:nowrap;padding:7px 10px}
-  .nav-label{display:none}
-  .me{margin:0 0 0 auto;border:0;padding:0;flex-direction:row;align-items:center}
-  .mi,.av{display:none}
-  .me-btns button.sm{padding:5px 10px}
-  #view{padding:22px 16px 48px}
-  th,td{padding-left:14px;padding-right:14px}
-}
-</style>
+    /* Alerts & banners */
+    .alert {
+      border-radius: var(--r2);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      border: 1px solid;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .alert.er { background: var(--erb); border-color: rgba(220, 38, 38, 0.3); color: var(--er); }
+    .alert.wa { background: var(--wab); border-color: rgba(217, 119, 6, 0.35); color: var(--wa); }
+    .alert.ok { background: var(--okb); border-color: rgba(5, 150, 105, 0.3); color: var(--ok); }
+    .alert.in { background: var(--inb); border-color: rgba(37, 99, 235, 0.28); color: var(--in); }
+    .alert-title { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+    .alert-body { font-size: 13px; color: var(--tx); }
+
+    /* Pills & badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill.ok { background: var(--okb); color: var(--ok); }
+    .pill.er { background: var(--erb); color: var(--er); }
+    .pill.wa { background: var(--wab); color: var(--wa); }
+    .pill.in { background: var(--inb); color: var(--in); }
+    .pill.ac { background: var(--ac2); color: var(--ac); }
+    .pill.mu { background: var(--line); color: var(--mu); }
+
+    /* Tabs & filters */
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab {
+      padding: 6px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mu);
+      background: var(--sf);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .tab.on { background: var(--ac); color: #fff; border-color: var(--ac); }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .filters > * { flex: 1 1 150px; min-width: 130px; }
+    .filters > .btn { flex: 0 0 auto; min-width: auto; }
+
+    /* Tables */
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--sf); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--mu);
+      background: var(--sf2);
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: var(--sf2); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .debit { color: var(--er); font-weight: 600; }
+    .credit { color: var(--ok); font-weight: 600; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--line2);
+      border-radius: var(--r2);
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--sf2);
+      transition: all .15s;
+    }
+    .dropzone:hover, .dropzone.drag { border-color: var(--ac); background: var(--ac2); }
+
+    /* Timeline */
+    .timeline { display: flex; flex-direction: column; gap: 12px; padding-left: 16px; border-left: 2px solid var(--line2); margin: 8px 0 8px 6px; }
+    .tl-item { position: relative; padding-left: 10px; }
+    .tl-item::before {
+      content: "";
+      position: absolute;
+      left: -23px;
+      top: 5px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ac);
+      border: 2px solid var(--sf);
+      box-shadow: 0 0 0 2px var(--ac2);
+    }
+
+    /* Modals */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--sf);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--sh2);
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal.lg { max-width: 860px; }
+    .modal-h {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-h h3 { font-size: 16px; font-weight: 700; }
+    .modal-b { padding: 18px 20px; overflow-y: auto; flex: 1; }
+    .modal-f {
+      padding: 13px 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--sf2);
+    }
+
+    /* Toast */
+    #toasts { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 200; }
+    .toast {
+      background: var(--tx);
+      color: var(--sf);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--sh2);
+      max-width: 380px;
+      animation: fadeUp .2s ease;
+    }
+    .toast.ok { background: var(--ok); color: #fff; }
+    .toast.er { background: var(--er); color: #fff; }
+    .toast.wa { background: var(--wa); color: #fff; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .empty { text-align: center; padding: 36px 16px; color: var(--mu); }
+    .mob-menu { display: none; }
+    .sb-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 35; }
+
+    /* Mobile responsive */
+    @media (max-width: 1080px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 780px) {
+      body, body.sb-collapsed { grid-template-columns: 1fr; }
+      aside {
+        position: fixed;
+        left: -270px;
+        top: 0;
+        width: 256px;
+        transition: left .2s ease;
+      }
+      body.mob-open aside { left: 0; }
+      body.mob-open .sb-backdrop { display: block; }
+      .mob-menu { display: inline-flex; }
+      header.topbar { padding: 10px 14px; }
+      #view { padding: 14px 12px 40px; }
+      .kpis, .grid3, .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-<div id="app"></div>
+  <div class="sb-backdrop" onclick="toggleMobileSidebar(false)"></div>
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/><path d="M8 14v3"/><path d="M12 14v3"/><path d="M16 14v3"/></svg>
+      </div>
+      <div class="brand-txt">
+        <h1>Suivi Bancaire</h1>
+        <span>Comptes &amp; Chèques</span>
+      </div>
+    </div>
+
+    <nav id="nav">
+      <div class="sec">Pilotage</div>
+      <a data-page="dashboard" class="on" onclick="go('dashboard')">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span class="lbl">Tableau de bord</span>
+        <span id="badge-ecart" class="navb" style="display:none">0</span>
+      </a>
+      <a data-page="comptes" onclick="go('comptes')">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        <span class="lbl">Comptes bancaires</span>
+      </a>
+      <a data-page="operations" onclick="go('operations')">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+        <span class="lbl">Opérations &amp; Relevés</span>
+      </a>
+
+      <div class="sec">Gestion des chèques</div>
+      <a data-page="cheques" onclick="go('cheques')">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10"/><path d="M7 13h6"/><path d="M15 16h2"/></svg>
+        <span class="lbl">Archive Chèques</span>
+        <span id="badge-chq" class="navb wa" style="display:none">0</span>
+      </a>
+      <a data-page="rapprochement" onclick="go('rapprochement')">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span class="lbl">Rapprochement</span>
+      </a>
+
+      <div class="sec">Fichiers &amp; Outils</div>
+      <a data-page="import" onclick="go('import')">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span class="lbl">Importer PDF / Excel</span>
+      </a>
+      <a data-page="exports" onclick="go('exports')">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="lbl">Rapports &amp; Exports</span>
+      </a>
+      <a data-page="settings" onclick="go('settings')">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="lbl">Paramètres</span>
+      </a>
+    </nav>
+
+    <div class="sb-foot">
+      <div class="sb-actions">
+        <button class="btn icon" title="Mode sombre / clair" onclick="toggleTheme()">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="btn icon" title="Réduire la barre" onclick="toggleSidebar()">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <a class="btn sm sb-foot-txt" style="flex:1" href="/logout">Déconnexion</a>
+      </div>
+      <div class="sb-credit sb-foot-txt">Réalisé par Mounir Chellat</div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="top-left">
+        <button class="btn icon mob-menu" onclick="toggleMobileSidebar()">
+          <svg class="ic" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h2 id="page-title">Tableau de bord</h2>
+      </div>
+      <div class="top-right" id="top-actions"></div>
+    </header>
+    <div id="view"></div>
+  </main>
+
+  <div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal" id="modal-box">
+      <div class="modal-h">
+        <h3 id="modal-title">Détail</h3>
+        <button class="btn icon" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-b" id="modal-body"></div>
+      <div class="modal-f" id="modal-foot"></div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
 <script>
-// === MOCK BACKEND (autonome, pas de serveur) ===
-// Mock backend JS — injecté dans index.html pour rendre le SPA autonome.
-// Intercepte window.fetch et simule toutes les routes API de server.mjs avec
-// des données en mémoire (banques algériennes, comptes, mouvements, users).
-(function () {
-  const CUR = 'DZD';
-  const uid = () => 'm-' + Math.random().toString(36).slice(2, 10);
-  const now = () => new Date().toISOString();
-  const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
-  const toNum = (v) => (v === '' || v == null ? NaN : Number(String(v).replace(/\s/g, '').replace(',', '.')));
-  const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
-  const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
-  const pubUser = (u) => ({ id: u.id, username: u.username, displayName: u.displayName || u.username, role: u.role, active: u.active, createdAt: u.createdAt });
-
-  // ----------------------------- Seed data -----------------------------
-  const banks = [
-    { id: 'b1', name: 'Banque Nationale d\'Algérie', code: 'BNA', notes: 'Banque principale', createdAt: now() },
-    { id: 'b2', name: 'Banque Extérieure d\'Algérie', code: 'BEA', notes: '', createdAt: now() },
-    { id: 'b3', name: 'Crédit Populaire d\'Algérie', code: 'CPA', notes: '', createdAt: now() },
-    { id: 'b4', name: 'CNEP-Banque', code: 'CNEP', notes: 'Épargne logement', createdAt: now() },
-  ];
-  const users = [
-    { id: 'u1', username: 'admin', displayName: 'Administrateur', role: 'admin', active: true, tokenVersion: 0, createdAt: now() },
-    { id: 'u2', username: 'compta', displayName: 'Service Comptabilité', role: 'user', active: true, tokenVersion: 0, createdAt: now() },
-  ];
-  const accounts = [
-    { id: 'a1', bankId: 'b1', label: 'Compte courant', number: '001234567890', currency: CUR, openingBalance: 500000, alertThreshold: 200000, ownerId: 'u1', createdAt: now() },
-    { id: 'a2', bankId: 'b1', label: 'Compte épargne', number: '001234567891', currency: CUR, openingBalance: 10000000, alertThreshold: null, ownerId: 'u1', createdAt: now() },
-    { id: 'a3', bankId: 'b2', label: 'Compte courant', number: '002998877665', currency: CUR, openingBalance: 1500000, alertThreshold: 500000, ownerId: 'u1', createdAt: now() },
-    { id: 'a4', bankId: 'b3', label: 'Compte courant', number: '003556677889', currency: CUR, openingBalance: 200000, alertThreshold: 0, ownerId: 'u2', createdAt: now() },
-    { id: 'a5', bankId: 'b4', label: 'Compte épargne logement', number: '004221100334', currency: CUR, openingBalance: 6000000, alertThreshold: null, ownerId: 'u1', createdAt: now() },
-  ];
-  const transactions = [];
-  const today = new Date();
-  const libCredit = ['Salaire net', 'Virement client', 'Acompte client', 'Virement reçu', 'Remboursement impôt', 'Loyer perçu'];
-  const libDebit = ['Loyer appartement', 'Facture Sonelgaz', 'Facture SEAAL', 'Carburant', 'Courses supermarché', 'Retrait DAB', 'Restaurant', 'Assurance auto', 'Abonnement internet', 'Pharmacie', 'Frais bancaires', 'Virement facture'];
-  const rand = (min, max) => Math.floor(min + Math.random() * (max - min));
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  let ref = 1;
-  const isoDay = (i) => { const d = new Date(today); d.setDate(d.getDate() - i); return d.toISOString().slice(0, 10); };
-  for (let i = 59; i >= 0; i--) {
-    const ds = isoDay(i);
-    // Salaire début de mois
-    if (i === 30 || i === 0) {
-      transactions.push({ id: uid(), accountId: 'a1', date: ds, label: 'Salaire net', reference: 'SAL-' + (ref++), debit: 0, credit: 285000, reconciled: true, source: 'n8n', createdAt: now() });
-    }
-    // Virement client périodique
-    if (i % 9 === 4) {
-      const acc = accounts[rand(0, 3)];
-      transactions.push({ id: uid(), accountId: acc.id, date: ds, label: 'Virement client — SARL Travaux Plus', reference: 'VIR-CLI-' + (ref++), debit: 0, credit: rand(120000, 480000), currency: CUR, reconciled: false, source: 'n8n', createdAt: now() });
-    }
-    // Dépenses
-    const nb = rand(0, 3);
-    for (let k = 0; k < nb; k++) {
-      const isCredit = Math.random() < 0.18;
-      const label = isCredit ? pick(libCredit) : pick(libDebit);
-      const amt = isCredit ? rand(15000, 90000) : rand(3500, 65000);
-      const acc = accounts[rand(0, accounts.length)];
-      transactions.push({
-        id: uid(), accountId: acc.id, date: ds, label, reference: 'OP-' + (ref++),
-        debit: isCredit ? 0 : amt, credit: isCredit ? amt : 0,
-        reconciled: Math.random() < 0.7, source: Math.random() < 0.3 ? 'n8n' : 'manuel', createdAt: now(),
-      });
-    }
-  }
-
-  // ------------------------------ Helpers ------------------------------
-  const bankOf = (id) => banks.find((b) => b.id === id);
-  const userOf = (id) => users.find((u) => u.id === id);
-  function balanceOf(acc) {
-    let b = acc.openingBalance || 0;
-    for (const t of transactions) if (t.accountId === acc.id) b += (t.credit || 0) - (t.debit || 0);
-    return round2(b);
-  }
-  function accountView(a) {
-    return { ...a, balance: balanceOf(a), bankName: bankOf(a.bankId)?.name || '?', ownerName: userOf(a.ownerId)?.username || '?' };
-  }
-  function txView(t) {
-    const a = accounts.find((x) => x.id === t.accountId);
-    return { ...t, accountLabel: a?.label || '?', accountNumber: a?.number || '', bankName: a ? bankOf(a.bankId)?.name || '?' : '?', currency: a?.currency || CUR };
-  }
-  function filterTx(accs, q) {
-    const ids = new Set(accs.map((a) => a.id));
-    const text = str(q.q).toLowerCase();
-    const limit = Math.min(Number(q.limit) || 500, 5000);
-    let items = transactions.filter((t) => ids.has(t.accountId));
-    if (q.accountId) items = items.filter((t) => t.accountId === q.accountId);
-    if (q.bankId) { const own = new Set(accs.filter((a) => a.bankId === q.bankId).map((a) => a.id)); items = items.filter((t) => own.has(t.accountId)); }
-    if (q.from) items = items.filter((t) => t.date >= q.from);
-    if (q.to) items = items.filter((t) => t.date <= q.to);
-    if (q.reconciled === 'true' || q.reconciled === 'false') items = items.filter((t) => t.reconciled === (q.reconciled === 'true'));
-    if (text) items = items.filter((t) => (t.label + ' ' + t.reference).toLowerCase().includes(text));
-    items.sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
-    return { total: items.length, items: items.slice(0, limit).map(txView) };
-  }
-  function summary(accs) {
-    const out = banks.map((b) => {
-      const accsB = accs.filter((a) => a.bankId === b.id).map(accountView);
-      const balances = {};
-      for (const a of accsB) balances[a.currency] = round2((balances[a.currency] || 0) + a.balance);
-      return { id: b.id, name: b.name, code: b.code, accounts: accsB, balances };
-    }).filter((b) => b.accounts.length);
-    const totals = {};
-    for (const b of out) for (const [c, v] of Object.entries(b.balances)) totals[c] = round2((totals[c] || 0) + v);
-    return { banks: out, totals };
-  }
-  function createTx(acc, input, source) {
-    const date = str(input.date) || new Date().toISOString().slice(0, 10);
-    if (!isDate(date)) throw { status: 400, error: 'Date invalide (format AAAA-MM-JJ)' };
-    const label = str(input.label, 300);
-    if (!label) throw { status: 400, error: 'Libellé requis' };
-    let debit = 0, credit = 0;
-    if (input.amount !== undefined && input.amount !== '' && input.amount !== null) {
-      const a = toNum(input.amount);
-      if (!Number.isFinite(a) || a === 0) throw { status: 400, error: 'Montant invalide' };
-      if (a > 0) credit = a; else debit = -a;
-    } else {
-      debit = input.debit === undefined || input.debit === '' ? 0 : toNum(input.debit);
-      credit = input.credit === undefined || input.credit === '' ? 0 : toNum(input.credit);
-      if (!Number.isFinite(debit) || !Number.isFinite(credit) || debit < 0 || credit < 0) throw { status: 400, error: 'Montants invalides' };
-      if ((debit > 0) === (credit > 0)) throw { status: 400, error: 'Renseigner soit un débit, soit un crédit' };
-    }
-    const tx = { id: uid(), accountId: acc.id, date, label, reference: str(input.reference, 100), debit: round2(debit), credit: round2(credit), reconciled: !!input.reconciled, source, createdAt: now() };
-    transactions.push(tx);
-    return tx;
-  }
-  function accountPayload(body, existing) {
-    const bankId = body.bankId ?? existing?.bankId;
-    if (!bankOf(bankId)) throw { status: 400, error: 'Banque invalide' };
-    const label = str(body.label ?? existing?.label, 120);
-    if (!label) throw { status: 400, error: 'Intitulé requis' };
-    const number = str(body.number ?? existing?.number, 60);
-    if (number && accounts.some((a) => a.id !== existing?.id && a.number === number)) throw { status: 400, error: 'Ce numéro de compte existe déjà' };
-    const currency = str(body.currency ?? existing?.currency ?? CUR, 3).toUpperCase() || CUR;
-    const opening = body.openingBalance === undefined || body.openingBalance === '' ? existing?.openingBalance ?? 0 : toNum(body.openingBalance);
-    if (!Number.isFinite(opening)) throw { status: 400, error: 'Solde initial invalide' };
-    let alertThreshold = existing?.alertThreshold ?? null;
-    if (body.alertThreshold !== undefined) {
-      if (body.alertThreshold === '' || body.alertThreshold === null) alertThreshold = null;
-      else { alertThreshold = toNum(body.alertThreshold); if (!Number.isFinite(alertThreshold)) throw { status: 400, error: "Seuil d'alerte invalide" }; }
-    }
-    let ownerId = existing?.ownerId ?? 'u1';
-    if (body.ownerId && users.some((u) => u.id === body.ownerId)) ownerId = body.ownerId;
-    return { bankId, label, number, currency, openingBalance: round2(opening), alertThreshold, ownerId };
-  }
-
-  // ----------------------------- Session mock -----------------------------
-  // Auto-logué en admin pour la prévisualisation.
-  const SESSION = { user: users[0] };
-  const visibleAccounts = () => accounts; // admin voit tout
-
-  // ------------------------------ Router ------------------------------
-  async function handle(method, pathname, query, body) {
-    const m = method.toUpperCase();
-    // Auth
-    if (pathname === '/api/auth/login' && m === 'POST') {
-      const us = users.find((x) => x.username.toLowerCase() === String(body.username || '').toLowerCase());
-      if (us && us.active) { SESSION.user = us; return { user: pubUser(us) }; }
-      throw { status: 401, error: 'Identifiants invalides' };
-    }
-    if (pathname === '/api/auth/logout' && m === 'POST') { SESSION.user = null; return { ok: true }; }
-    if (pathname === '/api/auth/me') {
-      if (!SESSION.user) throw { status: 401, error: 'Non authentifié' };
-      return { user: pubUser(SESSION.user), defaultCurrency: CUR };
-    }
-    if (pathname === '/api/auth/password' && m === 'POST') return { ok: true };
-
-    // Banks
-    if (pathname === '/api/banks' && m === 'GET') return { items: banks };
-    if (pathname === '/api/banks' && m === 'POST') {
-      const name = str(body.name, 120);
-      if (!name) throw { status: 400, error: 'Nom requis' };
-      if (banks.some((b) => b.name.toLowerCase() === name.toLowerCase())) throw { status: 400, error: 'Cette banque existe déjà' };
-      const b = { id: uid(), name, code: str(body.code, 20), notes: str(body.notes, 500), createdAt: now() };
-      banks.push(b); return b;
-    }
-    let r = pathname.match(/^\/api\/banks\/(.+)$/);
-    if (r) {
-      const id = r[1], b = bankOf(id);
-      if (!b) throw { status: 404, error: 'Banque introuvable' };
-      if (m === 'PUT') {
-        const name = str(body.name, 120) || b.name;
-        if (banks.some((x) => x.id !== b.id && x.name.toLowerCase() === name.toLowerCase())) throw { status: 400, error: 'Cette banque existe déjà' };
-        b.name = name; b.code = str(body.code ?? b.code, 20); b.notes = str(body.notes ?? b.notes, 500);
-        return b;
-      }
-      if (m === 'DELETE') {
-        if (accounts.some((a) => a.bankId === id)) throw { status: 400, error: "Supprimez d'abord les comptes de cette banque" };
-        const i = banks.indexOf(b); banks.splice(i, 1); return { ok: true };
-      }
-    }
-
-    // Accounts
-    if (pathname === '/api/accounts' && m === 'GET') return { items: visibleAccounts().map(accountView) };
-    if (pathname === '/api/accounts' && m === 'POST') {
-      const a = { id: uid(), ...accountPayload(body, null), createdAt: now() };
-      accounts.push(a); return accountView(a);
-    }
-    r = pathname.match(/^\/api\/accounts\/(.+)$/);
-    if (r) {
-      const id = r[1], a = accounts.find((x) => x.id === id);
-      if (!a) throw { status: 404, error: 'Compte introuvable' };
-      if (m === 'PUT') { Object.assign(a, accountPayload(body, a)); return accountView(a); }
-      if (m === 'DELETE') {
-        for (let i = transactions.length - 1; i >= 0; i--) if (transactions[i].accountId === a.id) transactions.splice(i, 1);
-        const i = accounts.indexOf(a); accounts.splice(i, 1); return { ok: true };
-      }
-    }
-
-    // Transactions
-    if (pathname === '/api/transactions' && m === 'GET') return filterTx(visibleAccounts(), query);
-    if (pathname === '/api/transactions' && m === 'POST') {
-      const a = accounts.find((x) => x.id === body.accountId);
-      if (!a) throw { status: 400, error: 'Compte invalide' };
-      const tx = createTx(a, body, 'manuel');
-      return txView(tx);
-    }
-    r = pathname.match(/^\/api\/transactions\/(.+)$/);
-    if (r) {
-      const id = r[1], t = transactions.find((x) => x.id === id);
-      if (!t) throw { status: 404, error: 'Mouvement introuvable' };
-      const a = accounts.find((x) => x.id === t.accountId);
-      if (m === 'PUT') {
-        if (body.reconciled !== undefined && Object.keys(body).length === 1) {
-          t.reconciled = !!body.reconciled; return txView(t);
-        }
-        // Remplacement complet
-        const tmp = { debit: t.debit, credit: t.credit, date: t.date, label: t.label, reference: t.reference, ...body };
-        const idx = transactions.indexOf(t);
-        transactions.splice(idx, 1);
-        try {
-          const n = createTx(a, tmp, t.source);
-          n.id = t.id; n.createdAt = t.createdAt; n.reconciled = body.reconciled === undefined ? t.reconciled : !!body.reconciled;
-          transactions[idx] = n; return txView(n);
-        } catch (e) { transactions.splice(idx, 0, t); throw e; }
-      }
-      if (m === 'DELETE') {
-        const i = transactions.indexOf(t); transactions.splice(i, 1); return { ok: true };
-      }
-    }
-
-    // Dashboard
-    if (pathname === '/api/dashboard' && m === 'GET') {
-      const accs = visibleAccounts();
-      return { ...summary(accs), recent: filterTx(accs, { limit: 8 }).items };
-    }
-
-    // Users
-    if (pathname === '/api/users' && m === 'GET') return { items: users.map(pubUser) };
-    if (pathname === '/api/users' && m === 'POST') {
-      const username = str(body.username, 50);
-      if (!/^[A-Za-z0-9._@-]{3,50}$/.test(username)) throw { status: 400, error: 'Identifiant : 3 à 50 caractères' };
-      if (users.some((u) => u.username.toLowerCase() === username.toLowerCase())) throw { status: 400, error: 'Identifiant déjà utilisé' };
-      if (String(body.password || '').length < 8) throw { status: 400, error: 'Mot de passe : 8 caractères minimum' };
-      const role = body.role === 'admin' ? 'admin' : 'user';
-      const u = { id: uid(), username, displayName: str(body.displayName, 80) || username, role, active: true, tokenVersion: 0, createdAt: now() };
-      users.push(u); return pubUser(u);
-    }
-    r = pathname.match(/^\/api\/users\/(.+)$/);
-    if (r) {
-      const id = r[1], u = users.find((x) => x.id === id);
-      if (!u) throw { status: 404, error: 'Utilisateur introuvable' };
-      if (m === 'PUT') {
-        if (body.role) u.role = body.role === 'admin' ? 'admin' : 'user';
-        if (body.active !== undefined) u.active = !!body.active;
-        if (body.displayName !== undefined) u.displayName = str(body.displayName, 80) || u.username;
-        return pubUser(u);
-      }
-      if (m === 'DELETE') {
-        if (u.id === SESSION.user?.id) throw { status: 400, error: 'Vous ne pouvez pas supprimer votre propre compte' };
-        const i = users.indexOf(u); users.splice(i, 1); return { ok: true };
-      }
-    }
-
-    // Integrations info
-    if (pathname === '/api/integrations/info' && m === 'GET') {
-      return {
-        publicUrl: 'https://banque.mondomaine.com',
-        n8nKeyConfigured: true,
-        librechatKeyConfigured: true,
-        webhookConfigured: true,
-        lowBalance: null,
-      };
-    }
-
-    // OpenAPI
-    if (pathname === '/openapi.json' && m === 'GET') {
-      return {
-        openapi: '3.1.0',
-        info: { title: 'Suivi Bancaire', version: '1.0.0' },
-        servers: [{ url: 'https://banque.mondomaine.com' }],
-        paths: {},
-      };
-    }
-
-    if (pathname === '/' || pathname === '/index.html') {
-      return { __html: true };
-    }
-
-    throw { status: 404, error: 'Route introuvable' };
-  }
-
-  // ------------------------------ fetch override ------------------------------
-  window.fetch = async function (input, opts) {
-    const url = typeof input === 'string' ? input : input.url;
-    const method = (opts?.method || 'GET').toUpperCase();
-    let pathname = url, query = {};
-    if (url.includes('?')) {
-      const [p, qs] = url.split('?');
-      pathname = p;
-      query = Object.fromEntries(new URLSearchParams(qs));
-    }
-    // Strip leading hash if any
-    pathname = pathname.replace(/^#/, '');
-    let body = {};
-    if (opts?.body) { try { body = JSON.parse(opts.body); } catch { body = {}; } }
-    try {
-      const result = await handle(method, pathname, query, body);
-      if (result && result.__html) {
-        return { ok: true, status: 200, json: async () => ({}) };
-      }
-      return { ok: true, status: 200, json: async () => result };
-    } catch (e) {
-      const status = e?.status || 500;
-      const error = e?.error || 'Erreur interne';
-      return { ok: false, status, json: async () => ({ error }) };
-    }
-  };
-
-  // Marqueur global pour debug
-  window.__MOCK_BACKEND__ = true;
-  console.log('[mock-backend] Routes API simulées — auto-login admin, ' + banks.length + ' banques, ' + accounts.length + ' comptes, ' + transactions.length + ' mouvements');
-})();
-
-// === FIN MOCK BACKEND ===
-
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = (n, cur = 'DZD') => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0) + ' ' + cur;
-const cls = (n) => (n < 0 ? 'neg' : '');
-const state = { user: null, banks: [], accounts: [], users: [], filter: { accountId: '', from: '', to: '', q: '' }, txItems: [], currency: 'DZD' };
-
-const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const icons = {
-  dashboard: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
-  transactions: ic('<path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3-3m-3 3 3 3"/>'),
-  accounts: ic('<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/>'),
-  banks: ic('<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>'),
-  users: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.6-1.6-4.7-4-5.6"/>'),
-  integrations: ic('<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/>'),
-  n8n: ic('<rect x="3" y="3" width="6" height="6" rx="1.4"/><rect x="15" y="3" width="6" height="6" rx="1.4"/><rect x="3" y="15" width="6" height="6" rx="1.4"/><rect x="15" y="15" width="6" height="6" rx="1.4"/><path d="M9 6h6M6 9v6M18 9v6M9 18h6"/>'),
+const STATE = {
+  page: 'dashboard',
+  meta: { banques: [], types_op: [], statuts_cheque: {}, settings: {} },
+  comptes: [],
+  chqTab: 'tous',
+  chqFilters: { search: '', compte_id: '', statut: '', banque: '' },
+  opFilters: { search: '', compte_id: '', type_op: '', rapproche: '', date_from: '', date_to: '' },
+  importSession: {
+    filename: '',
+    content_base64: '',
+    target: 'operations',
+    compte_id: '',
+    sheetName: '',
+    headerRowIndex: null,
+    mapping: null,
+    preview: null,
+  },
 };
 
-async function api(p, o = {}) {
-  const r = await fetch(p, { method: o.method || 'GET', headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' }, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin' });
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && state.user && p !== '/api/auth/login') { state.user = null; render(); }
-  if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
-  return j;
-}
-function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
-const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
-const head = (title, sub = '', actions = '') => `<div class="ph"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="pa">${actions}</div></div>`;
+const STATUT_BADGE = {
+  emis: { cls: 'in', label: 'Émis' },
+  presente: { cls: 'wa', label: 'Présenté' },
+  encaisse: { cls: 'ok', label: 'Encaissé / Payé' },
+  rejete: { cls: 'er', label: 'Rejeté' },
+  annule: { cls: 'mu', label: 'Annulé' },
+};
 
-function formDialog(title, fields, init = {}) {
-  return new Promise((resolve) => {
-    const d = document.createElement('dialog');
-    const input = (f) => {
-      const v = init[f.name] ?? f.default ?? '';
-      if (f.type === 'select') return `<select name="${f.name}">${f.options.map((o) => `<option value="${esc(o.value)}" ${String(v) === String(o.value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
-      if (f.type === 'checkbox') return `<input type="checkbox" name="${f.name}" ${init[f.name] ?? f.default ? 'checked' : ''}>`;
-      return `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(v)}" ${f.required ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.autocomplete ? `autocomplete="${f.autocomplete}"` : ''}>`;
-    };
-    d.innerHTML = `<form><h3>${esc(title)}</h3>${fields.map((f) => `<label>${esc(f.label)}${input(f)}</label>`).join('')}<div class="row"><button type="button" data-x>Annuler</button><button class="primary">Enregistrer</button></div></form>`;
-    document.body.appendChild(d);
-    const done = (v) => { d.close(); d.remove(); resolve(v); };
-    d.querySelector('[data-x]').onclick = () => done(null);
-    d.addEventListener('cancel', () => done(null));
-    d.querySelector('form').onsubmit = (e) => {
-      e.preventDefault();
-      const out = {};
-      for (const f of fields) { const el = d.querySelector(`[name="${f.name}"]`); out[f.name] = f.type === 'checkbox' ? el.checked : el.value; }
-      done(out);
-    };
-    d.showModal();
-  });
+const SOURCE_LABEL = {
+  manuel: 'Saisie manuelle',
+  import_pdf: 'Import PDF',
+  import_excel: 'Import Excel/CSV',
+  rapprochement: 'Rapprochement',
+};
+
+const esc = (s) =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const fmt = (n, dev = 'DZD') => {
+  const v = Number(n || 0);
+  const str = v
+    .toFixed(2)
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0')
+    .replace('.', ',');
+  return dev === 'DZD' ? `${str}\u00A0DA` : `${str}\u00A0${dev}`;
+};
+
+const fmtDate = (d) => {
+  if (!d) return '—';
+  const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d);
+};
+
+function toast(msg, type = '') {
+  const wrap = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 4200);
 }
 
-/* ------------------------------- Connexion ------------------------------- */
-function loginView() {
-  $('#app').innerHTML = `<div class="login-wrap"><form class="login" id="lf"><div class="logo">SB</div><h1>Connexion</h1><p>Accédez à votre suivi bancaire.</p>
-    <label>Identifiant<input name="u" autocomplete="username" required autofocus></label>
-    <label>Mot de passe<input name="p" type="password" autocomplete="current-password" required></label>
-    <div class="err" id="le"></div><button class="primary">Se connecter</button></form></div>`;
-  $('#lf').onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const r = await api('/api/auth/login', { method: 'POST', body: { username: e.target.u.value, password: e.target.p.value } });
-      state.user = r.user; await boot(); render();
-    } catch (er) { $('#le').textContent = er.message; }
+async function api(url, opts = {}) {
+  const headers = { ...(opts.headers || {}) };
+  if (opts.body && typeof opts.body === 'object' && !(opts.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(opts.body);
+  }
+  const res = await fetch(url, { ...opts, headers });
+  if (res.status === 401) {
+    location.reload();
+    throw new Error('Session expirée');
+  }
+  const ct = res.headers.get('content-type') || '';
+  const data = ct.includes('application/json') ? await res.json() : await res.text();
+  if (!res.ok) throw new Error(data?.error || 'Erreur serveur');
+  return data;
+}
+
+function openModal(title, bodyHtml, footHtml = '', large = false) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  document.getElementById('modal-foot').innerHTML = footHtml || '<button class="btn" onclick="closeModal()">Fermer</button>';
+  document.getElementById('modal-box').classList.toggle('lg', !!large);
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-bg').classList.remove('open');
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', cur);
+  localStorage.setItem('sb_theme', cur);
+}
+
+function toggleSidebar() {
+  document.body.classList.toggle('sb-collapsed');
+}
+
+function toggleMobileSidebar(force) {
+  if (force === undefined) document.body.classList.toggle('mob-open');
+  else document.body.classList.toggle('mob-open', force);
+}
+
+async function loadMeta() {
+  STATE.meta = await api('/api/meta');
+  const cRes = await api('/api/comptes');
+  STATE.comptes = cRes.comptes || [];
+}
+
+function compteOptions(selectedId = '', includeAll = false, allLabel = 'Tous les comptes') {
+  let html = includeAll ? `<option value="">${esc(allLabel)}</option>` : '<option value="">— Sélectionner un compte —</option>';
+  for (const c of STATE.comptes) {
+    const sel = String(c.id) === String(selectedId) ? 'selected' : '';
+    html += `<option value="${c.id}" ${sel}>${esc(c.nom)} (${esc(c.banque)})</option>`;
+  }
+  return html;
+}
+
+function banqueOptions(selected = '') {
+  let html = '<option value="">— Choisir une banque —</option>';
+  for (const b of STATE.meta.banques || []) {
+    html += `<option value="${esc(b)}" ${b === selected ? 'selected' : ''}>${esc(b)}</option>`;
+  }
+  return html;
+}
+
+function go(page) {
+  STATE.page = page;
+  toggleMobileSidebar(false);
+  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.page === page));
+  renderCurrent();
+}
+
+async function renderCurrent() {
+  const titleMap = {
+    dashboard: 'Tableau de bord',
+    comptes: 'Comptes bancaires',
+    operations: 'Opérations & Relevés',
+    cheques: 'Archive & Suivi des Chèques',
+    rapprochement: 'Rapprochement bancaire',
+    import: 'Importer un relevé PDF / Excel',
+    exports: 'Rapports & Exports',
+    settings: 'Paramètres',
   };
-}
+  document.getElementById('page-title').textContent = titleMap[STATE.page] || 'Suivi Bancaire';
 
-/* --------------------------------- Shell --------------------------------- */
-const pages = [
-  ['dashboard', 'Tableau de bord'], ['n8n', 'Dashboard n8n'], ['transactions', 'Mouvements'], ['accounts', 'Comptes'], ['banks', 'Banques'],
-  ['users', 'Utilisateurs', true], ['integrations', 'Intégrations', true],
-];
-const route = () => (location.hash.slice(1) || 'dashboard');
-async function boot() {
-  const [b, a] = await Promise.all([api('/api/banks'), api('/api/accounts')]);
-  state.banks = b.items; state.accounts = a.items;
-  if (state.user.role === 'admin') state.users = (await api('/api/users')).items;
-}
-function shell(content) {
-  const r = route(), admin = state.user.role === 'admin';
-  const link = (p) => `<a href="#${p[0]}" class="${r === p[0] ? 'on' : ''}">${icons[p[0]]}<span>${p[1]}</span></a>`;
-  $('#app').innerHTML = `<div class="layout"><aside class="side">
-    <div class="brand"><span class="logo">SB</span>Suivi Bancaire</div>
-    <nav>${pages.filter((p) => !p[2]).map(link).join('')}${admin ? `<div class="nav-label">Administration</div>${pages.filter((p) => p[2]).map(link).join('')}` : ''}</nav>
-    <div class="me"><div class="me-id"><div class="av">${esc((state.user.displayName || '?')[0].toUpperCase())}</div><div class="mi"><b>${esc(state.user.displayName)}</b><span>${admin ? 'Administrateur' : 'Utilisateur'}</span></div></div>
-    <div class="me-btns"><button class="sm" id="pw">Mot de passe</button><button class="sm" id="lo">Quitter</button></div></div></aside>
-    <main id="view">${content}</main></div>`;
-  $('#lo').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); state.user = null; render(); };
-  $('#pw').onclick = guard(async () => {
-    const v = await formDialog('Changer le mot de passe', [{ name: 'current', label: 'Mot de passe actuel', type: 'password', required: true }, { name: 'next', label: 'Nouveau mot de passe (8 caractères min.)', type: 'password', required: true }]);
-    if (!v) return; await api('/api/auth/password', { method: 'POST', body: v }); toast('Mot de passe modifié');
-  });
-}
-async function render() {
-  if (!state.user) {
-    try { const r = await api('/api/auth/me'); state.user = r.user; state.currency = r.defaultCurrency; await boot(); } catch { return loginView(); }
+  try {
+    if (STATE.page === 'dashboard') await renderDashboard();
+    else if (STATE.page === 'comptes') await renderComptes();
+    else if (STATE.page === 'operations') await renderOperations();
+    else if (STATE.page === 'cheques') await renderCheques();
+    else if (STATE.page === 'rapprochement') await renderRapprochement();
+    else if (STATE.page === 'import') await renderImport();
+    else if (STATE.page === 'exports') await renderExports();
+    else if (STATE.page === 'settings') await renderSettings();
+  } catch (e) {
+    toast(e.message, 'er');
   }
-  const r = route();
-  shell('<p class="mut">Chargement…</p>');
-  try { await ({ dashboard, n8n, transactions, accounts, banks, users, integrations }[r] || dashboard)(); } catch (e) { $('#view').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
 }
-window.addEventListener('hashchange', render);
 
-/* ------------------------------ Tableau de bord ------------------------------ */
-async function dashboard() {
+// ---------- 1. TABLEAU DE BORD ----------
+async function renderDashboard() {
+  document.getElementById('top-actions').innerHTML = `
+    <button class="btn" onclick="go('import')">Importer PDF / Excel</button>
+    <button class="btn p" onclick="openChequeModal()">+ Nouveau chèque</button>
+  `;
   const d = await api('/api/dashboard');
-  const totals = Object.entries(d.totals);
-  $('#view').innerHTML = head('Tableau de bord', 'Vue d\'ensemble de vos soldes') +
-  `<div class="grid">${totals.length ? totals.map(([c, v]) => `<div class="card kpi hero"><div class="l">Solde total · ${esc(c)}</div><div class="v ${cls(v)}">${money(v, c)}</div></div>`).join('') : '<div class="card kpi"><div class="l">Aucun compte pour le moment</div><div class="v sm2 mut">Ajoutez un compte pour commencer</div></div>'}</div>
-  <div class="grid">${d.banks.map((b) => `<div class="card kpi"><div class="kpi-top"><div class="l">${esc(b.name)}</div>${b.code ? `<span class="tag">${esc(b.code)}</span>` : ''}</div>${Object.entries(b.balances).map(([c, v]) => `<div class="v ${cls(v)}">${money(v, c)}</div>`).join('')}<ul>${b.accounts.map((a) => `<li><span>${esc(a.label)}</span><span>${money(a.balance, a.currency)}</span></li>`).join('')}</ul></div>`).join('')}</div>
-  <div class="card"><div class="card-h"><h3>Derniers mouvements</h3><a href="#transactions">Tout voir</a></div>${txTable(d.recent, false)}</div>`;
-}
+  STATE.comptes = d.comptes || [];
 
-/* -------------------------------- Mouvements -------------------------------- */
-function txTable(items, actions = true) {
-  if (!items.length) return '<div class="empty">Aucun mouvement.</div>';
-  return `<div class="scroll"><table><thead><tr><th>Date</th><th>Compte</th><th>Libellé</th><th>Réf.</th><th class="n">Montant</th>${actions ? '<th>Rapp.</th><th></th>' : ''}</tr></thead><tbody>${items.map((t) => `<tr>
-    <td class="nw">${esc(t.date)}</td><td class="nw">${esc(t.accountLabel)}<small>${esc(t.bankName)}</small></td><td class="wide">${esc(t.label)}${t.source && t.source !== 'manuel' ? ` <span class="tag">${esc(t.source)}</span>` : ''}</td><td class="mut nw">${esc(t.reference)}</td>
-    ${t.debit ? `<td class="n neg">− ${money(t.debit, t.currency)}</td>` : `<td class="n pos">+ ${money(t.credit, t.currency)}</td>`}
-    ${actions ? `<td><input type="checkbox" data-rec="${t.id}" ${t.reconciled ? 'checked' : ''}></td><td class="n"><button class="sm" data-edit="${t.id}">Modifier</button> <button class="sm danger" data-del="${t.id}">Supprimer</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
-}
-const txFields = () => [
-  { name: 'accountId', label: 'Compte', type: 'select', options: state.accounts.map((a) => ({ value: a.id, label: `${a.bankName} — ${a.label}` })) },
-  { name: 'date', label: 'Date', type: 'date', required: true },
-  { name: 'label', label: 'Libellé', required: true },
-  { name: 'reference', label: 'Référence (optionnel)' },
-  { name: 'debit', label: 'Débit (sortie)', type: 'number', step: '0.01' },
-  { name: 'credit', label: 'Crédit (entrée)', type: 'number', step: '0.01' },
-];
-// === PAGE DASHBOARD n8n ===
-// Fonction n8n() à injecter dans le SPA — reproduit le HTML du nœud Code n8n
-// « Générer HTML » du workflow n8n-dashboard-bancaire.json, en interrogeant
-// les routes /api/dashboard et /api/transactions du backend.
+  const bEc = document.getElementById('badge-ecart');
+  if (d.kpis.nb_ecarts > 0) {
+    bEc.textContent = d.kpis.nb_ecarts;
+    bEc.style.display = 'inline-block';
+  } else bEc.style.display = 'none';
 
-async function n8n() {
-  const d = await api('/api/dashboard');
-  const from = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
-  const txr = await api('/api/transactions?from=' + from + '&limit=2000');
+  const bCh = document.getElementById('badge-chq');
+  if (d.kpis.nb_cheques_attente > 0) {
+    bCh.textContent = d.kpis.nb_cheques_attente;
+    bCh.style.display = 'inline-block';
+  } else bCh.style.display = 'none';
 
-  const items = txr.items || [];
-  const banks = d.banks || [];
-  const totals = d.totals || {};
-  const cur = Object.keys(totals)[0] || state.currency;
+  let html = '';
 
-  const esc2 = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const nf = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const fmt = (n, c2 = cur) => nf.format(n || 0) + ' ' + c2;
-
-  // 30 derniers jours
-  const days = [];
-  for (let i = 29; i >= 0; i--) {
-    const dt = new Date(); dt.setDate(dt.getDate() - i);
-    days.push(dt.toISOString().slice(0, 10));
-  }
-  const byDay = Object.fromEntries(days.map((dd) => [dd, { in: 0, out: 0 }]));
-  let totIn = 0, totOut = 0, pending = 0;
-  for (const t of items) {
-    if (t.currency !== cur) continue;
-    totIn += t.credit; totOut += t.debit;
-    if (byDay[t.date]) { byDay[t.date].in += t.credit; byDay[t.date].out += t.debit; }
-    if (!t.reconciled) pending++;
-  }
-  const maxDay = Math.max(1, ...days.flatMap((dd) => [byDay[dd].in, byDay[dd].out]));
-  const net = totIn - totOut;
-
-  // Banques
-  const sorted = [...banks].sort((a, b) => (b.balances[cur] || 0) - (a.balances[cur] || 0));
-  const maxBank = Math.max(1, ...sorted.map((b) => Math.max(0, b.balances[cur] || 0)));
-  const nbAccounts = banks.reduce((n, b) => n + b.accounts.length, 0);
-
-  // Alertes
-  const alerts = [];
-  for (const b of banks) for (const a of b.accounts) {
-    if (a.alertThreshold !== null && a.alertThreshold !== undefined && a.balance < a.alertThreshold) alerts.push({ bank: b.name, a });
+  // Alerte d'écart de solde
+  if (d.ecarts.length > 0) {
+    html += `
+      <div class="alert er">
+        <div class="alert-title">⚠️ Écart de solde détecté sur ${d.ecarts.length} compte(s) — Vérification requise</div>
+        <div class="alert-body">
+          ${d.ecarts
+            .map(
+              (c) => `
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 0;border-top:1px solid rgba(220,38,38,.15)">
+              <span><strong>${esc(c.nom)}</strong> (${esc(c.banque)}) · Relevé du ${fmtDate(c.solde_releve_date)}</span>
+              <span class="mono">Calculé : <strong>${fmt(c.solde_calcule)}</strong> | Relevé : <strong>${fmt(c.solde_releve)}</strong> | <strong style="color:var(--er)">Écart : ${fmt(c.ecart)}</strong></span>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </div>`;
   }
 
-  const kpi = (label, value, cls = '', hero = false) => '<div class="n8n-kpi' + (hero ? ' hero' : '') + '"><div class="l">' + esc2(label) + '</div><div class="v ' + cls + '">' + value + '</div></div>';
+  // Bienvenue si aucun compte
+  if (d.comptes.length === 0) {
+    html += `
+      <div class="card" style="margin-bottom:18px;text-align:center;padding:32px">
+        <h3 style="font-size:18px;margin-bottom:8px">Bienvenue dans Suivi Bancaire</h3>
+        <p style="color:var(--mu);max-width:560px;margin:0 auto 18px">
+          Commencez par créer un compte bancaire, importer un relevé PDF ou Excel, ou chargez des données d'exemple fictives pour tester toutes les fonctionnalités en 1 clic.
+        </p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn p" onclick="openCompteModal()">+ Créer mon premier compte</button>
+          <button class="btn" onclick="go('import')">Importer un relevé PDF / Excel</button>
+          <button class="btn ok" onclick="seedDemo()">Charger données d'exemple</button>
+        </div>
+      </div>`;
+  }
 
-  const nowLuxon = () => {
-    const dd = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    return pad(dd.getDate()) + '/' + pad(dd.getMonth() + 1) + '/' + dd.getFullYear() + ' à ' + pad(dd.getHours()) + ':' + pad(dd.getMinutes());
-  };
+  // Cartes KPI
+  const ecartCls = d.kpis.nb_ecarts > 0 ? 'er' : 'ok';
+  html += `
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-l">Solde actuel total</div>
+        <div class="kpi-v">${fmt(d.kpis.solde_total)}</div>
+        <div class="kpi-s">Prévisionnel (avec chèques) : <strong>${fmt(d.kpis.solde_previsionnel)}</strong></div>
+      </div>
+      <div class="kpi wa">
+        <div class="kpi-l">Chèques en attente</div>
+        <div class="kpi-v">${fmt(d.kpis.total_cheques_attente)}</div>
+        <div class="kpi-s">${d.kpis.nb_cheques_attente} chèque(s) · Émis ${fmt(d.kpis.total_emis_attente)} / Reçus ${fmt(d.kpis.total_recus_attente)}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-l">Échéances proches (${d.kpis.alerte_echeance_jours}j)</div>
+        <div class="kpi-v">${d.kpis.nb_echeances_proches} chèque(s)</div>
+        <div class="kpi-s">${fmt(d.kpis.total_echeances_proches)} ${d.kpis.nb_echeances_retard ? `· <span style="color:var(--er);font-weight:700">${d.kpis.nb_echeances_retard} en retard</span>` : '· Aucun retard'}</div>
+      </div>
+      <div class="kpi ${ecartCls}">
+        <div class="kpi-l">Contrôle des soldes</div>
+        <div class="kpi-v" style="color:var(--${ecartCls})">${d.kpis.nb_ecarts > 0 ? fmt(d.kpis.total_ecart_abs) : 'Conforme'}</div>
+        <div class="kpi-s">${d.kpis.nb_ecarts > 0 ? `${d.kpis.nb_ecarts} compte(s) en écart avec relevé` : 'Aucun écart détecté'}</div>
+      </div>
+    </div>`;
 
-  const html = '<style>' +
-    '.n8n-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:20px}' +
-    '.n8n-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:20px;overflow:hidden;box-shadow:var(--sh)}' +
-    '.n8n-grid .n8n-card{margin:0}' +
-    '.n8n-kpi{padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:12px}' +
-    '.n8n-kpi.hero{background:var(--pri-soft);border-color:transparent}.n8n-kpi.hero .v{color:var(--pri)}' +
-    '.n8n-kpi .l{color:var(--mut);font-size:12px;font-weight:500}.n8n-kpi .v{font-size:22px;font-weight:650;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}' +
-    '.n8n-card h3{margin:0;padding:16px 20px;font-size:14px;font-weight:600;border-bottom:1px solid var(--line)}' +
-    '.n8n-two{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-bottom:20px}.n8n-two .n8n-card{margin:0}' +
-    '@media(max-width:800px){.n8n-two{grid-template-columns:1fr}}' +
-    '.n8n-bank{padding:12px 20px;border-bottom:1px solid var(--line)}.n8n-bank:last-child{border:0}' +
-    '.n8n-bank .r{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.n8n-bank .r span:last-child{font-variant-numeric:tabular-nums;font-weight:600}' +
-    '.n8n-bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.n8n-bar i{display:block;height:100%;background:var(--pri);border-radius:9px}' +
-    '.n8n-chart{display:flex;align-items:flex-end;gap:3px;height:150px;padding:16px 20px 8px}' +
-    '.n8n-d{flex:1;display:flex;align-items:flex-end;gap:1px;height:100%}.n8n-d b{flex:1;border-radius:2px 2px 0 0;min-height:1px}' +
-    '.n8n-d .i{background:var(--pos)}.n8n-d .o{background:var(--neg);opacity:.85}' +
-    '.n8n-lg{display:flex;gap:16px;padding:0 20px 14px;color:var(--mut);font-size:12px}.n8n-lg span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--pos)}.n8n-lg span.o:before{background:var(--neg)}' +
-    '.n8n-alert{padding:12px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.n8n-alert:last-child{border:0}' +
-    '.n8n-empty{padding:28px;text-align:center;color:var(--mut)}' +
-    '.n8n-note{margin-top:16px;padding:12px 16px;border:1px dashed var(--line);border-radius:10px;color:var(--mut);font-size:12.5px;line-height:1.6}' +
-    '.n8n-card table th{padding:10px 16px}.n8n-card table td{padding:11px 16px}' +
-    '</style>' +
+  // Grille des comptes
+  if (d.comptes.length > 0) {
+    html += `
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-h">
+          <h3>Soldes par compte bancaire</h3>
+          <button class="btn sm" onclick="openCompteModal()">+ Ajouter un compte</button>
+        </div>
+        <div class="grid3">
+          ${d.comptes
+            .map(
+              (c) => `
+            <div style="border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--sf2)">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
+                <div>
+                  <div style="font-weight:700;font-size:14px">${esc(c.nom)}</div>
+                  <div style="font-size:12px;color:var(--mu)">${esc(c.banque)} ${c.numero_compte ? '· <span class="mono">' + esc(c.numero_compte) + '</span>' : ''}</div>
+                </div>
+                ${
+                  c.solde_releve === null
+                    ? '<span class="pill mu">Relevé N/D</span>'
+                    : c.a_ecart
+                      ? `<span class="pill er">Écart ${fmt(c.ecart)}</span>`
+                      : '<span class="pill ok">Conforme</span>'
+                }
+              </div>
+              <div style="font-size:20px;font-weight:700;margin:6px 0">${fmt(c.solde_calcule, c.devise)}</div>
+              <div style="font-size:12px;color:var(--mu);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
+                <span>Relevé : ${c.solde_releve !== null ? fmt(c.solde_releve, c.devise) : '—'}</span>
+                <span>${c.nb_ops} op. · ${c.nb_cheques_attente} chq attente</span>
+              </div>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </div>`;
+  }
 
-    '<div class="n8n-grid">' +
-    (Object.entries(totals).map(([c, v]) => kpi('Solde total · ' + c, fmt(v, c), '', true)).join('') || kpi('Solde total', '—', '', true)) +
-    kpi('Entrées · 30 jours', '+ ' + fmt(totIn), 'pos') +
-    kpi('Sorties · 30 jours', '− ' + fmt(totOut), 'neg') +
-    kpi('Variation nette · 30 jours', (net >= 0 ? '+ ' : '− ') + fmt(Math.abs(net)), net >= 0 ? 'pos' : 'neg') +
-    kpi('Non rapprochés', String(pending)) +
-    '</div>' +
+  // Graphiques SVG : Crédits vs Débits mensuels + Répartition des chèques
+  const monthlyChart = renderMonthlySvg(d.monthly || []);
+  const statusChart = renderChequeStatusBars(d.statuts_cheques);
 
-    '<div class="n8n-card"><h3>Flux des 30 derniers jours (' + esc2(cur) + ')</h3>' +
-    '<div class="n8n-chart">' + days.map((dd) => '<div class="n8n-d" title="' + esc2(dd) + ' : +' + fmt(byDay[dd].in) + ' / −' + fmt(byDay[dd].out) + '"><b class="i" style="height:' + (byDay[dd].in / maxDay * 100).toFixed(1) + '%"></b><b class="o" style="height:' + (byDay[dd].out / maxDay * 100).toFixed(1) + '%"></b></div>').join('') + '</div>' +
-    '<div class="n8n-lg"><span>Entrées</span><span class="o">Sorties</span></div></div>' +
+  html += `
+    <div class="grid2" style="margin-bottom:18px">
+      <div class="card">
+        <div class="card-h"><h3>Flux mensuels (Crédits vs Débits)</h3><span style="font-size:12px;color:var(--mu)">6 derniers mois actifs</span></div>
+        ${monthlyChart}
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Répartition des chèques par statut</h3><button class="btn sm" onclick="go('cheques')">Voir l'archive</button></div>
+        ${statusChart}
+      </div>
+    </div>`;
 
-    '<div class="n8n-two">' +
-    '<div class="n8n-card"><h3>Répartition par banque</h3>' + (sorted.length ? sorted.map((b) => { const v = b.balances[cur] || 0; return '<div class="n8n-bank"><div class="r"><span>' + esc2(b.name) + '</span><span class="' + (v < 0 ? 'neg' : '') + '">' + fmt(v) + '</span></div><div class="n8n-bar"><i style="width:' + (Math.max(0, v) / maxBank * 100).toFixed(1) + '%"></i></div></div>'; }).join('') : '<div class="n8n-empty">Aucun compte.</div>') + '</div>' +
-    '<div class="n8n-card"><h3>Alertes solde bas</h3>' + (alerts.length ? alerts.map((x) => '<div class="n8n-alert"><span>' + esc2(x.bank) + ' · ' + esc2(x.a.label) + '</span><span class="neg">' + fmt(x.a.balance, x.a.currency) + '</span></div>').join('') : '<div class="n8n-empty">Aucune alerte.</div>') + '</div>' +
-    '</div>' +
+  // Échéances proches + Dernières opérations
+  html += `
+    <div class="grid2">
+      <div class="card">
+        <div class="card-h">
+          <h3>Chèques arrivant à échéance</h3>
+          <button class="btn sm" onclick="STATE.chqTab='alertes';go('cheques')">Tout voir</button>
+        </div>
+        ${
+          d.echeances_proches.length === 0
+            ? '<div class="empty">Aucun chèque proche d’échéance.</div>'
+            : `<div class="tbl-wrap"><table>
+                <thead><tr><th>N° Chèque</th><th>Bénéficiaire</th><th>Échéance</th><th class="num">Montant</th><th>Statut</th></tr></thead>
+                <tbody>
+                  ${d.echeances_proches
+                    .map(
+                      (ch) => `
+                    <tr style="cursor:pointer" onclick="openChequeDetail(${ch.id})">
+                      <td class="mono"><strong>${esc(ch.numero)}</strong></td>
+                      <td>${esc(ch.beneficiaire)}<div style="font-size:11px;color:var(--mu)">${ch.sens === 'recu' ? 'Reçu' : 'Émis'} · ${esc(ch.banque_emettrice || ch.compte_nom || '')}</div></td>
+                      <td>${fmtDate(ch.date_echeance)} ${ch.en_retard ? '<span class="pill er">Retard</span>' : ''}</td>
+                      <td class="num"><strong>${fmt(ch.montant)}</strong></td>
+                      <td><span class="pill ${STATUT_BADGE[ch.statut]?.cls || 'mu'}">${STATUT_BADGE[ch.statut]?.label || ch.statut}</span></td>
+                    </tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table></div>`
+        }
+      </div>
 
-    '<div class="n8n-card"><h3>Derniers mouvements</h3>' + (items.length ? '<div class="scroll"><table><thead><tr><th>Date</th><th>Compte</th><th>Libellé</th><th class="n">Montant</th></tr></thead><tbody>' + items.slice(0, 12).map((t) => '<tr><td>' + esc2(t.date) + '</td><td>' + esc2(t.accountLabel) + '<br><span class="mut">' + esc2(t.bankName) + '</span></td><td>' + esc2(t.label) + (t.reconciled ? '' : ' <span class="tag">à rapprocher</span>') + '</td>' + (t.debit ? '<td class="n neg">− ' + fmt(t.debit, t.currency) + '</td>' : '<td class="n pos">+ ' + fmt(t.credit, t.currency) + '</td>') + '</tr>').join('') + '</tbody></table></div>' : '<div class="n8n-empty">Aucun mouvement sur 30 jours.</div>') + '</div>' +
+      <div class="card">
+        <div class="card-h">
+          <h3>Dernières opérations bancaires</h3>
+          <button class="btn sm" onclick="go('operations')">Tout voir</button>
+        </div>
+        ${
+          d.recent_operations.length === 0
+            ? '<div class="empty">Aucune opération enregistrée.</div>'
+            : `<div class="tbl-wrap"><table>
+                <thead><tr><th>Date</th><th>Libellé</th><th class="num">Débit</th><th class="num">Crédit</th></tr></thead>
+                <tbody>
+                  ${d.recent_operations
+                    .map(
+                      (o) => `
+                    <tr>
+                      <td style="white-space:nowrap">${fmtDate(o.date_op)}</td>
+                      <td>${esc(o.libelle)}<div style="font-size:11px;color:var(--mu)">${esc(o.compte_nom || '')} · ${esc(o.type_op)} ${o.cheque_numero ? '· Chq ' + esc(o.cheque_numero) : ''}</div></td>
+                      <td class="num debit">${o.debit > 0 ? fmt(o.debit) : '—'}</td>
+                      <td class="num credit">${o.credit > 0 ? fmt(o.credit) : '—'}</td>
+                    </tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table></div>`
+        }
+      </div>
+    </div>`;
 
-    '<div class="n8n-note">Cette page reproduit exactement le HTML généré par le workflow n8n <code>n8n-dashboard-bancaire.json</code> (nœud « Générer HTML »). En production, ce contenu est servi par le webhook <code>GET /banque-dashboard</code> (Basic Auth), rafraîchi toutes les 5 minutes via <code>meta http-equiv="refresh"</code>.</div>';
-
-  $('#view').innerHTML = head('Dashboard n8n', 'Vue servie par le webhook n8n /banque-dashboard · ' + nbAccounts + ' compte(s) · ' + banks.length + ' banque(s) · mis à jour le ' + nowLuxon()) + html;
+  document.getElementById('view').innerHTML = html;
 }
 
-// === FIN PAGE DASHBOARD n8n ===
+function renderMonthlySvg(monthly) {
+  if (!monthly.length) return '<div class="empty">Aucune donnée mensuelle pour le moment.</div>';
+  const maxVal = Math.max(1, ...monthly.map((m) => Math.max(m.credits, m.debits)));
+  const W = 520, H = 190, padL = 12, padB = 30, plotH = H - padB - 20;
+  const grpW = (W - padL * 2) / monthly.length;
+  const barW = Math.min(24, grpW * 0.34);
 
-async function transactions() {
-  const f = state.filter;
-  const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
-  const r = await api('/api/transactions?' + qs);
-  state.txItems = r.items;
-  $('#view').innerHTML = head('Mouvements', 'Entrées et sorties de vos comptes', `<button id="exp">Exporter CSV</button><button class="primary" id="add" ${state.accounts.length ? '' : 'disabled'}>Nouveau mouvement</button>`) +
-  `<div class="card">
-  <div class="tools">
-    <label>Compte<select id="fa"><option value="">Tous les comptes</option>${state.accounts.map((a) => `<option value="${a.id}" ${f.accountId === a.id ? 'selected' : ''}>${esc(a.bankName)} — ${esc(a.label)}</option>`).join('')}</select></label>
-    <label>Du<input type="date" id="ff" value="${f.from}"></label><label>Au<input type="date" id="ft" value="${f.to}"></label>
-    <label>Recherche<input id="fq" value="${esc(f.q)}" placeholder="Libellé, référence"></label>
-    <button id="fgo">Filtrer</button></div>
-  ${txTable(r.items)}<div class="foot">${r.items.length} affiché(s) sur ${r.total}</div></div>`;
-  $('#fgo').onclick = () => { Object.assign(state.filter, { accountId: $('#fa').value, from: $('#ff').value, to: $('#ft').value, q: $('#fq').value }); render(); };
-  $('#fq').onkeydown = (e) => { if (e.key === 'Enter') $('#fgo').click(); };
-  $('#exp').onclick = exportCsv;
-  $('#add').onclick = guard(async () => {
-    const v = await formDialog('Nouveau mouvement', txFields(), { date: new Date().toISOString().slice(0, 10), accountId: f.accountId });
-    if (!v) return; await api('/api/transactions', { method: 'POST', body: v }); await boot(); render();
+  let bars = '';
+  monthly.forEach((m, i) => {
+    const cx = padL + i * grpW + grpW / 2;
+    const hC = Math.max(2, (m.credits / maxVal) * plotH);
+    const hD = Math.max(2, (m.debits / maxVal) * plotH);
+    bars += `
+      <rect x="${cx - barW - 2}" y="${H - padB - hC}" width="${barW}" height="${hC}" rx="4" fill="var(--ok)">
+        <title>Crédits ${m.mois} : ${fmt(m.credits)}</title>
+      </rect>
+      <rect x="${cx + 2}" y="${H - padB - hD}" width="${barW}" height="${hD}" rx="4" fill="var(--er)">
+        <title>Débits ${m.mois} : ${fmt(m.debits)}</title>
+      </rect>
+      <text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--mu)">${esc(m.mois)}</text>`;
   });
-  $('#view').onclick = guard(async (e) => {
-    const t = e.target, id = t.dataset.del || t.dataset.edit || t.dataset.rec;
-    if (!id) return;
-    if (t.dataset.rec) { await api('/api/transactions/' + id, { method: 'PUT', body: { reconciled: t.checked } }); return; }
-    if (t.dataset.del) { if (!confirm('Supprimer ce mouvement ?')) return; await api('/api/transactions/' + id, { method: 'DELETE' }); await boot(); return render(); }
-    const tx = state.txItems.find((x) => x.id === id);
-    const fields = txFields().filter((x) => x.name !== 'accountId');
-    const v = await formDialog('Modifier le mouvement', fields, { ...tx, debit: tx.debit || '', credit: tx.credit || '' });
-    if (!v) return; await api('/api/transactions/' + id, { method: 'PUT', body: v }); await boot(); render();
-  });
-}
-function exportCsv() {
-  const q = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-  const rows = [['Date', 'Banque', 'Compte', 'Libellé', 'Référence', 'Débit', 'Crédit', 'Devise', 'Rapproché'].map(q).join(';')];
-  for (const t of state.txItems) rows.push([t.date, t.bankName, t.accountLabel, t.label, t.reference, String(t.debit).replace('.', ','), String(t.credit).replace('.', ','), t.currency, t.reconciled ? 'oui' : 'non'].map(q).join(';'));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'mouvements-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+
+  return `
+    <div style="display:flex;gap:14px;font-size:12px;margin-bottom:8px;color:var(--mu)">
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ok);margin-right:5px"></span>Crédits (entrées)</span>
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--er);margin-right:5px"></span>Débits (sorties)</span>
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+      <line x1="${padL}" y1="${H - padB}" x2="${W - padL}" y2="${H - padB}" stroke="var(--line2)" />
+      ${bars}
+    </svg>`;
 }
 
-/* ---------------------------------- Comptes ---------------------------------- */
-async function accounts() {
-  const admin = state.user.role === 'admin';
-  const list = (await api('/api/accounts')).items; state.accounts = list;
-  $('#view').innerHTML = head('Comptes', 'Vos comptes bancaires et leurs soldes', '<button class="primary" id="add">Nouveau compte</button>') +
-  `<div class="card scroll">${list.length ? `<table><thead><tr><th>Banque</th><th>Intitulé</th><th>N° compte</th>${admin ? '<th>Propriétaire</th>' : ''}<th class="n">Solde</th><th></th></tr></thead><tbody>${list.map((a) => `<tr><td>${esc(a.bankName)}</td><td>${esc(a.label)}</td><td class="mut">${esc(a.number)}</td>${admin ? `<td>${esc(a.ownerName)}</td>` : ''}<td class="n ${cls(a.balance)}">${money(a.balance, a.currency)}</td><td class="n"><button class="sm" data-edit="${a.id}">Modifier</button> <button class="sm danger" data-del="${a.id}">Supprimer</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Aucun compte. Créez le premier pour commencer.</div>'}</div>`;
-  const fields = () => [
-    { name: 'bankId', label: 'Banque', type: 'select', options: state.banks.map((b) => ({ value: b.id, label: b.name })) },
-    { name: 'label', label: 'Intitulé du compte', required: true },
-    { name: 'number', label: 'N° de compte / RIB' },
-    { name: 'currency', label: 'Devise', default: state.currency },
-    { name: 'openingBalance', label: 'Solde initial', type: 'number', step: '0.01', default: 0 },
-    { name: 'alertThreshold', label: 'Seuil d\'alerte solde bas (optionnel)', type: 'number', step: '0.01' },
-    ...(admin ? [{ name: 'ownerId', label: 'Propriétaire', type: 'select', options: state.users.map((u) => ({ value: u.id, label: u.username })) }] : []),
+function renderChequeStatusBars(sc) {
+  const counts = sc?.counts || {};
+  const montants = sc?.montants || {};
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  if (!total) return '<div class="empty">Aucun chèque enregistré pour le moment.</div>';
+  const order = ['emis', 'presente', 'encaisse', 'rejete', 'annule'];
+  const colors = { emis: 'var(--in)', presente: 'var(--wa)', encaisse: 'var(--ok)', rejete: 'var(--er)', annule: 'var(--mu2)' };
+  return `<div style="display:flex;flex-direction:column;gap:12px;margin-top:6px">
+    ${order
+      .map((st) => {
+        const n = counts[st] || 0;
+        const pct = Math.round((n / total) * 100);
+        return `
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px">
+            <span><strong>${STATUT_BADGE[st].label}</strong> (${n})</span>
+            <span class="mono">${fmt(montants[st] || 0)} · ${pct}%</span>
+          </div>
+          <div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:${colors[st]};border-radius:99px"></div>
+          </div>
+        </div>`;
+      })
+      .join('')}
+  </div>`;
+}
+
+// ---------- 2. COMPTES BANCAIRES ----------
+async function renderComptes() {
+  document.getElementById('top-actions').innerHTML = `<button class="btn p" onclick="openCompteModal()">+ Nouveau compte</button>`;
+  const res = await api('/api/comptes');
+  STATE.comptes = res.comptes || [];
+
+  const html = STATE.comptes.length === 0
+    ? `<div class="card empty"><p>Aucun compte bancaire configuré.</p><button class="btn p" style="margin-top:12px" onclick="openCompteModal()">+ Ajouter un compte</button></div>`
+    : `<div class="tbl-wrap"><table>
+        <thead>
+          <tr>
+            <th>Nom du compte</th>
+            <th>Banque &amp; Agence</th>
+            <th>RIB / N° Compte</th>
+            <th class="num">Solde initial</th>
+            <th class="num">Solde calculé</th>
+            <th class="num">Solde relevé</th>
+            <th class="num">Écart</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${STATE.comptes
+            .map(
+              (c) => `
+            <tr>
+              <td><strong>${esc(c.nom)}</strong><div style="font-size:11.5px;color:var(--mu)">${c.nb_ops} opérations · ${c.nb_cheques_attente} chq attente</div></td>
+              <td><span class="pill ac">${esc(c.banque)}</span><div style="font-size:11.5px;color:var(--mu);margin-top:2px">${esc(c.agence || '—')}</div></td>
+              <td class="mono">${esc(c.numero_compte || '—')}</td>
+              <td class="num">${fmt(c.solde_initial, c.devise)}</td>
+              <td class="num"><strong>${fmt(c.solde_calcule, c.devise)}</strong></td>
+              <td class="num">${c.solde_releve !== null ? `${fmt(c.solde_releve, c.devise)}<div style="font-size:11px;color:var(--mu)">${fmtDate(c.solde_releve_date)}</div>` : '—'}</td>
+              <td class="num">${
+                c.solde_releve === null
+                  ? '<span class="pill mu">Non vérifié</span>'
+                  : c.a_ecart
+                    ? `<span class="pill er">${fmt(c.ecart, c.devise)}</span>`
+                    : '<span class="pill ok">0,00 DA</span>'
+              }</td>
+              <td style="white-space:nowrap">
+                <button class="btn sm" onclick="openCompteModal(${c.id})">Modifier</button>
+                <button class="btn sm er" onclick="deleteCompte(${c.id}, '${esc(c.nom)}')">Suppr.</button>
+              </td>
+            </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table></div>`;
+
+  document.getElementById('view').innerHTML = html;
+}
+
+function openCompteModal(id = null) {
+  const c = id ? STATE.comptes.find((x) => x.id === id) : {};
+  const body = `
+    <form id="f-compte" class="form-grid" onsubmit="saveCompte(event, ${id || 'null'})">
+      <div><label class="fl">Nom du compte *</label><input name="nom" required value="${esc(c.nom || '')}" placeholder="Ex: Compte Courant Principal"></div>
+      <div><label class="fl">Banque *</label><select name="banque" required>${banqueOptions(c.banque || '')}</select></div>
+      <div><label class="fl">RIB / Numéro de compte</label><input name="numero_compte" class="mono" value="${esc(c.numero_compte || '')}" placeholder="001 00625 0300 ..."></div>
+      <div><label class="fl">Agence</label><input name="agence" value="${esc(c.agence || '')}" placeholder="Ex: Agence Centre"></div>
+      <div><label class="fl">Devise</label><select name="devise"><option value="DZD" ${c.devise==='DZD'||!c.devise?'selected':''}>DZD (Dinar Algérien)</option><option value="EUR" ${c.devise==='EUR'?'selected':''}>EUR (Euro)</option><option value="USD" ${c.devise==='USD'?'selected':''}>USD (Dollar)</option></select></div>
+      <div><label class="fl">Solde initial</label><input name="solde_initial" type="number" step="0.01" value="${c.solde_initial ?? 0}"></div>
+      <div><label class="fl">Dernier solde figurant sur le relevé</label><input name="solde_releve" type="number" step="0.01" value="${c.solde_releve ?? ''}" placeholder="Laisser vide si inconnu"></div>
+      <div><label class="fl">Date du relevé</label><input name="solde_releve_date" type="date" value="${esc(c.solde_releve_date || '')}"></div>
+    </form>`;
+  openModal(
+    id ? 'Modifier le compte bancaire' : 'Nouveau compte bancaire',
+    body,
+    `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn p" onclick="document.getElementById('f-compte').requestSubmit()">Enregistrer</button>`
+  );
+}
+
+async function saveCompte(e, id) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = Object.fromEntries(fd.entries());
+  try {
+    if (id) await api(`/api/comptes/${id}`, { method: 'PUT', body: payload });
+    else await api('/api/comptes', { method: 'POST', body: payload });
+    closeModal();
+    toast(id ? 'Compte mis à jour.' : 'Compte bancaire créé.', 'ok');
+    await loadMeta();
+    renderCurrent();
+  } catch (err) {
+    toast(err.message, 'er');
+  }
+}
+
+async function deleteCompte(id, nom) {
+  if (!confirm(`Supprimer le compte « ${nom} » ainsi que ses opérations bancaires ?`)) return;
+  await api(`/api/comptes/${id}`, { method: 'DELETE' });
+  toast('Compte supprimé.', 'ok');
+  await loadMeta();
+  renderCurrent();
+}
+
+// ---------- 3. OPÉRATIONS BANCAIRES ----------
+async function renderOperations() {
+  document.getElementById('top-actions').innerHTML = `
+    <button class="btn" onclick="go('import')">Importer relevé</button>
+    <button class="btn p" onclick="openOpModal()">+ Nouvelle opération</button>
+  `;
+  const f = STATE.opFilters;
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) if (v) qs.set(k, v);
+  const res = await api('/api/operations?' + qs.toString());
+
+  const net = Math.round((res.total_credit - res.total_debit) * 100) / 100;
+  const html = `
+    <div class="card" style="margin-bottom:14px">
+      <div class="filters" style="margin-bottom:0">
+        <input type="search" placeholder="Rechercher libellé, référence, n° chèque..." value="${esc(f.search)}" oninput="STATE.opFilters.search=this.value;debounceRender()">
+        <select onchange="STATE.opFilters.compte_id=this.value;renderOperations()">${compteOptions(f.compte_id, true)}</select>
+        <select onchange="STATE.opFilters.type_op=this.value;renderOperations()">
+          <option value="">Tous les types</option>
+          ${(STATE.meta.types_op || []).map((t) => `<option value="${esc(t)}" ${f.type_op === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+        </select>
+        <select onchange="STATE.opFilters.rapproche=this.value;renderOperations()">
+          <option value="">Tous états</option>
+          <option value="1" ${f.rapproche === '1' ? 'selected' : ''}>Rapprochées</option>
+          <option value="0" ${f.rapproche === '0' ? 'selected' : ''}>Non rapprochées</option>
+        </select>
+        <input type="date" title="Date début" value="${esc(f.date_from)}" onchange="STATE.opFilters.date_from=this.value;renderOperations()">
+        <input type="date" title="Date fin" value="${esc(f.date_to)}" onchange="STATE.opFilters.date_to=this.value;renderOperations()">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:13px">
+      <span class="pill mu">${res.total} opération(s)</span>
+      <span class="pill ok">Crédits : ${fmt(res.total_credit)}</span>
+      <span class="pill er">Débits : ${fmt(res.total_debit)}</span>
+      <span class="pill ${net >= 0 ? 'ok' : 'er'}">Net : ${fmt(net)}</span>
+    </div>
+
+    <div class="tbl-wrap"><table>
+      <thead>
+        <tr>
+          <th>Date Op.</th>
+          <th>Compte</th>
+          <th>Type</th>
+          <th>Libellé &amp; Référence</th>
+          <th>N° Chèque</th>
+          <th class="num">Débit</th>
+          <th class="num">Crédit</th>
+          <th class="num">Solde ligne</th>
+          <th>Lien</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${
+          res.operations.length === 0
+            ? '<tr><td colspan="10" class="empty">Aucune opération ne correspond aux filtres.</td></tr>'
+            : res.operations
+                .map(
+                  (o) => `
+              <tr>
+                <td style="white-space:nowrap">${fmtDate(o.date_op)}</td>
+                <td><strong>${esc(o.compte_nom || '—')}</strong><div style="font-size:11px;color:var(--mu)">${esc(o.compte_banque || '')}</div></td>
+                <td><span class="pill ac">${esc(o.type_op)}</span></td>
+                <td>${esc(o.libelle)}${o.reference ? `<div class="mono" style="color:var(--mu)">Réf: ${esc(o.reference)}</div>` : ''}</td>
+                <td class="mono">${o.cheque_numero ? `<strong>${esc(o.cheque_numero)}</strong>` : '—'}</td>
+                <td class="num debit">${o.debit > 0 ? fmt(o.debit) : '—'}</td>
+                <td class="num credit">${o.credit > 0 ? fmt(o.credit) : '—'}</td>
+                <td class="num">${o.solde_ligne !== null && o.solde_ligne !== undefined ? fmt(o.solde_ligne) : '—'}</td>
+                <td>${
+                  o.cheque_id
+                    ? `<button class="btn sm ok" onclick="openChequeDetail(${o.cheque_id})">Chq #${esc(o.linked_cheque_numero || o.cheque_id)}</button>`
+                    : '<span class="pill mu">—</span>'
+                }</td>
+                <td style="white-space:nowrap">
+                  <button class="btn sm er" onclick="deleteOp(${o.id})">Suppr.</button>
+                </td>
+              </tr>`
+                )
+                .join('')
+        }
+      </tbody>
+    </table></div>`;
+
+  document.getElementById('view').innerHTML = html;
+}
+
+function openOpModal() {
+  if (!STATE.comptes.length) return toast('Créez d’abord un compte bancaire.', 'wa');
+  const body = `
+    <form id="f-op" class="form-grid" onsubmit="saveOp(event)">
+      <div><label class="fl">Compte bancaire *</label><select name="compte_id" required>${compteOptions(STATE.comptes[0]?.id)}</select></div>
+      <div><label class="fl">Date d'opération *</label><input name="date_op" type="date" required value="${new Date().toISOString().slice(0, 10)}"></div>
+      <div class="full"><label class="fl">Libellé / Description *</label><input name="libelle" required placeholder="Ex: PAIEMENT CHEQUE N 458912 FOURNISSEUR..."></div>
+      <div><label class="fl">Type d'opération</label><select name="type_op">${(STATE.meta.types_op || []).map((t) => `<option>${esc(t)}</option>`).join('')}</select></div>
+      <div><label class="fl">N° Chèque (si applicable)</label><input name="cheque_numero" class="mono" placeholder="Ex: 458912"></div>
+      <div><label class="fl">Débit (sortie DA)</label><input name="debit" type="number" step="0.01" min="0" value="0"></div>
+      <div><label class="fl">Crédit (entrée DA)</label><input name="credit" type="number" step="0.01" min="0" value="0"></div>
+      <div><label class="fl">Référence</label><input name="reference" placeholder="Optionnel"></div>
+      <div><label class="fl">Solde après opération (optionnel)</label><input name="solde_ligne" type="number" step="0.01"></div>
+    </form>`;
+  openModal(
+    'Nouvelle opération bancaire',
+    body,
+    `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn p" onclick="document.getElementById('f-op').requestSubmit()">Ajouter</button>`
+  );
+}
+
+async function saveOp(e) {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  try {
+    await api('/api/operations', { method: 'POST', body: payload });
+    closeModal();
+    toast('Opération enregistrée.', 'ok');
+    renderCurrent();
+  } catch (err) {
+    toast(err.message, 'er');
+  }
+}
+
+async function deleteOp(id) {
+  if (!confirm('Supprimer cette opération bancaire ?')) return;
+  await api(`/api/operations/${id}`, { method: 'DELETE' });
+  toast('Opération supprimée.', 'ok');
+  renderCurrent();
+}
+
+// ---------- 4. ARCHIVE CHÈQUES ----------
+async function renderCheques() {
+  document.getElementById('top-actions').innerHTML = `
+    <button class="btn" onclick="go('rapprochement')">Rapprochement</button>
+    <button class="btn p" onclick="openChequeModal()">+ Archiver un chèque</button>
+  `;
+  const f = STATE.chqFilters;
+  const qs = new URLSearchParams({ tab: STATE.chqTab });
+  for (const [k, v] of Object.entries(f)) if (v) qs.set(k, v);
+  const res = await api('/api/cheques?' + qs.toString());
+
+  const tabs = [
+    ['tous', 'Tous'],
+    ['emis', 'Émis (Sorties)'],
+    ['recus', 'Reçus (Entrées)'],
+    ['attente', 'En attente'],
+    ['alertes', 'Échus & Rejetés'],
   ];
-  $('#add').onclick = guard(async () => {
-    const v = await formDialog('Nouveau compte', fields(), { ownerId: state.user.id }); if (!v) return;
-    await api('/api/accounts', { method: 'POST', body: v }); await boot(); render();
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const html = `
+    <div class="tabs">
+      ${tabs.map(([id, lbl]) => `<button class="tab ${STATE.chqTab === id ? 'on' : ''}" onclick="STATE.chqTab='${id}';renderCheques()">${lbl}</button>`).join('')}
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <div class="filters" style="margin-bottom:0">
+        <input type="search" placeholder="Chercher par N° de chèque, bénéficiaire, objet, banque..." value="${esc(f.search)}" oninput="STATE.chqFilters.search=this.value;debounceRender()">
+        <select onchange="STATE.chqFilters.compte_id=this.value;renderCheques()">${compteOptions(f.compte_id, true)}</select>
+        <select onchange="STATE.chqFilters.statut=this.value;renderCheques()">
+          <option value="">Tous les statuts</option>
+          ${Object.entries(STATUT_BADGE).map(([k, v]) => `<option value="${k}" ${f.statut === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
+      <span class="pill mu">${res.count} chèque(s)</span>
+      <span class="pill ac">Total affiché : ${fmt(res.total_montant)}</span>
+      <span style="font-size:12px;color:var(--mu)">Cliquez sur une ligne pour voir l'historique complet, le scan archivé et le rapprochement relevé.</span>
+    </div>
+
+    <div class="tbl-wrap"><table>
+      <thead>
+        <tr>
+          <th>N° Chèque</th>
+          <th>Sens</th>
+          <th>Bénéficiaire / Émetteur</th>
+          <th>Banque &amp; Compte</th>
+          <th>Émission</th>
+          <th>Échéance</th>
+          <th class="num">Montant</th>
+          <th>Statut</th>
+          <th>Pièces / Relevé</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${
+          res.cheques.length === 0
+            ? '<tr><td colspan="9" class="empty">Aucun chèque trouvé. Cliquez sur « + Archiver un chèque » pour commencer.</td></tr>'
+            : res.cheques
+                .map((ch) => {
+                  const st = STATUT_BADGE[ch.statut] || { cls: 'mu', label: ch.statut };
+                  const retard = ['emis', 'presente'].includes(ch.statut) && ch.date_echeance && ch.date_echeance < today;
+                  return `
+                  <tr style="cursor:pointer" onclick="openChequeDetail(${ch.id})">
+                    <td class="mono"><strong>${esc(ch.numero)}</strong></td>
+                    <td><span class="pill ${ch.sens === 'recu' ? 'ok' : 'in'}">${ch.sens === 'recu' ? 'Reçu' : 'Émis'}</span></td>
+                    <td><strong>${esc(ch.beneficiaire)}</strong>${ch.objet ? `<div style="font-size:11.5px;color:var(--mu)">${esc(ch.objet)}</div>` : ''}</td>
+                    <td>${esc(ch.banque_emettrice || '—')}<div style="font-size:11.5px;color:var(--mu)">${esc(ch.compte_nom || '')}</div></td>
+                    <td style="white-space:nowrap">${fmtDate(ch.date_emission)}</td>
+                    <td style="white-space:nowrap">${fmtDate(ch.date_echeance)} ${retard ? '<span class="pill er">Retard</span>' : ''}</td>
+                    <td class="num"><strong>${fmt(ch.montant)}</strong></td>
+                    <td><span class="pill ${st.cls}">${st.label}</span></td>
+                    <td style="white-space:nowrap">
+                      ${ch.scan_filename ? '<span class="pill ac" title="Scan archivé">📎 Scan</span>' : ''}
+                      ${ch.operation_id ? '<span class="pill ok" title="Relié au relevé">🔗 Relevé</span>' : '<span class="pill mu">Non lié</span>'}
+                    </td>
+                  </tr>`;
+                })
+                .join('')
+        }
+      </tbody>
+    </table></div>`;
+
+  document.getElementById('view').innerHTML = html;
+}
+
+function openChequeModal(ch = null) {
+  const c = ch || {};
+  const today = new Date().toISOString().slice(0, 10);
+  const body = `
+    <form id="f-cheque" class="form-grid" onsubmit="saveCheque(event, ${c.id || 'null'})">
+      <div><label class="fl">Numéro du chèque *</label><input name="numero" class="mono" required value="${esc(c.numero || '')}" placeholder="Ex: 501205"></div>
+      <div><label class="fl">Sens *</label><select name="sens"><option value="emis" ${c.sens!=='recu'?'selected':''}>Émis (sortie)</option><option value="recu" ${c.sens==='recu'?'selected':''}>Reçu (entrée)</option></select></div>
+      <div><label class="fl">Compte bancaire associé</label><select name="compte_id">${compteOptions(c.compte_id || STATE.comptes[0]?.id || '')}</select></div>
+      <div><label class="fl">Banque émettrice *</label><select name="banque_emettrice">${banqueOptions(c.banque_emettrice || '')}</select></div>
+      <div><label class="fl">Bénéficiaire / Émetteur *</label><input name="beneficiaire" required value="${esc(c.beneficiaire || '')}" placeholder="Nom du fournisseur ou client"></div>
+      <div><label class="fl">Montant (DA) *</label><input name="montant" type="number" step="0.01" min="0.01" required value="${c.montant || ''}"></div>
+      <div><label class="fl">Date d'émission *</label><input name="date_emission" type="date" required value="${esc(c.date_emission || today)}"></div>
+      <div><label class="fl">Date d'échéance *</label><input name="date_echeance" type="date" required value="${esc(c.date_echeance || today)}"></div>
+      <div><label class="fl">Statut</label><select name="statut">${Object.entries(STATUT_BADGE).map(([k, v]) => `<option value="${k}" ${(c.statut || 'emis') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
+      <div><label class="fl">Objet / Facture</label><input name="objet" value="${esc(c.objet || '')}" placeholder="Ex: Règlement facture F-2026-14"></div>
+      <div class="full"><label class="fl">Notes</label><textarea name="notes" rows="2">${esc(c.notes || '')}</textarea></div>
+    </form>`;
+  openModal(
+    c.id ? `Modifier le chèque N° ${c.numero}` : 'Archiver un nouveau chèque',
+    body,
+    `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn p" onclick="document.getElementById('f-cheque').requestSubmit()">Enregistrer</button>`
+  );
+}
+
+async function saveCheque(e, id) {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  try {
+    if (id) await api(`/api/cheques/${id}`, { method: 'PUT', body: payload });
+    else await api('/api/cheques', { method: 'POST', body: payload });
+    closeModal();
+    toast(id ? 'Chèque modifié.' : 'Chèque archivé avec succès.', 'ok');
+    renderCurrent();
+  } catch (err) {
+    toast(err.message, 'er');
+  }
+}
+
+async function openChequeDetail(id) {
+  const data = await api(`/api/cheques/${id}`);
+  const ch = data.cheque;
+  const st = STATUT_BADGE[ch.statut] || { cls: 'mu', label: ch.statut };
+  const isPdfScan = ch.scan_mime === 'application/pdf';
+
+  const body = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:16px">
+      <div>
+        <div style="font-size:18px;font-weight:700">Chèque <span class="mono">N° ${esc(ch.numero)}</span></div>
+        <div style="font-size:13px;color:var(--mu)">${esc(ch.beneficiaire)} · ${esc(ch.banque_emettrice || ch.compte_nom || 'Banque N/D')}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:20px;font-weight:700">${fmt(ch.montant)}</div>
+        <span class="pill ${st.cls}">${st.label}</span>
+        <span class="pill ${ch.sens === 'recu' ? 'ok' : 'in'}">${ch.sens === 'recu' ? 'Reçu' : 'Émis'}</span>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-bottom:16px">
+      <div style="background:var(--sf2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px">
+        <div><strong>Compte :</strong> ${esc(ch.compte_nom || '—')}</div>
+        <div><strong>Objet :</strong> ${esc(ch.objet || '—')}</div>
+        <div><strong>Émission :</strong> ${fmtDate(ch.date_emission)}</div>
+        <div><strong>Échéance :</strong> ${fmtDate(ch.date_echeance)}</div>
+        <div><strong>Encaissement :</strong> ${fmtDate(ch.date_encaissement)}</div>
+        ${ch.notes ? `<div style="margin-top:6px;color:var(--mu)">${esc(ch.notes)}</div>` : ''}
+      </div>
+
+      <div style="background:var(--sf2);border:1px solid var(--line);border-radius:10px;padding:12px">
+        <div style="font-weight:700;font-size:12.5px;margin-bottom:8px">Changement rapide de statut</div>
+        <input id="chq-motif" type="text" placeholder="Motif ou note (optionnel)..." style="margin-bottom:8px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${Object.entries(STATUT_BADGE)
+            .map(
+              ([k, v]) =>
+                `<button class="btn sm ${ch.statut === k ? 'p' : ''}" onclick="changeChequeStatut(${ch.id}, '${k}')">${v.label}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+    </div>
+
+    <div style="background:var(--sf2);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <strong style="font-size:13px">🔗 Lien avec le relevé bancaire</strong>
+        ${
+          data.linked_operation
+            ? `<button class="btn sm er" onclick="linkChequeOp(${ch.id}, null)">Délier</button>`
+            : ''
+        }
+      </div>
+      ${
+        data.linked_operation
+          ? `<div class="alert ok" style="margin:0;padding:10px 12px">
+               <div class="alert-body">
+                 Relié à l'opération du <strong>${fmtDate(data.linked_operation.date_op)}</strong> (${esc(data.linked_operation.compte_nom || '')}) :<br>
+                 <strong>${esc(data.linked_operation.libelle)}</strong> — ${data.linked_operation.debit > 0 ? 'Débit ' + fmt(data.linked_operation.debit) : 'Crédit ' + fmt(data.linked_operation.credit)}
+               </div>
+             </div>`
+          : data.candidates.length > 0
+            ? `<div style="font-size:12.5px;color:var(--mu);margin-bottom:8px">Opérations correspondantes détectées dans vos relevés :</div>
+               ${data.candidates
+                 .map(
+                   (op) => `
+                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)">
+                   <div style="font-size:12.5px"><strong>${fmtDate(op.date_op)}</strong> · ${esc(op.libelle)} <span class="mono">(${op.debit > 0 ? fmt(op.debit) : fmt(op.credit)})</span></div>
+                   <button class="btn sm ok" onclick="linkChequeOp(${ch.id}, ${op.id})">Lier &amp; encaisser</button>
+                 </div>`
+                 )
+                 .join('')}`
+            : '<div style="font-size:12.5px;color:var(--mu)">Aucune opération bancaire correspondante trouvée pour l’instant. Importez un relevé pour le rapprocher automatiquement.</div>'
+      }
+    </div>
+
+    <div style="background:var(--sf2);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <strong style="font-size:13px">📎 Scan / Photo archivée du chèque</strong>
+        <div style="display:flex;gap:6px">
+          <label class="btn sm p" style="cursor:pointer">
+            ${ch.scan_filename ? 'Remplacer le scan' : 'Téléverser un scan (JPG/PNG/PDF)'}
+            <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" style="display:none" onchange="uploadChequeScan(${ch.id}, this)">
+          </label>
+          ${ch.scan_filename ? `<a class="btn sm" target="_blank" href="/api/cheques/${ch.id}/scan">Ouvrir</a><button class="btn sm er" onclick="deleteChequeScan(${ch.id})">Suppr.</button>` : ''}
+        </div>
+      </div>
+      ${
+        ch.scan_filename
+          ? isPdfScan
+            ? `<a class="btn sm" target="_blank" href="/api/cheques/${ch.id}/scan">📄 Voir le PDF archivé (${esc(ch.scan_filename)})</a>`
+            : `<img src="/api/cheques/${ch.id}/scan?t=${Date.now()}" alt="Scan du chèque" style="max-width:100%;max-height:260px;border-radius:8px;border:1px solid var(--line);display:block;margin-top:6px">`
+          : '<div style="font-size:12.5px;color:var(--mu)">Aucun scan archivé pour ce chèque.</div>'
+      }
+    </div>
+
+    <div>
+      <strong style="font-size:13px;display:block;margin-bottom:8px">🕒 Historique complet des changements de statut (${data.historique.length})</strong>
+      <div class="timeline">
+        ${data.historique
+          .map(
+            (h) => `
+          <div class="tl-item">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              ${h.ancien_statut ? `<span class="pill mu">${STATUT_BADGE[h.ancien_statut]?.label || h.ancien_statut}</span> →` : ''}
+              <span class="pill ${STATUT_BADGE[h.nouveau_statut]?.cls || 'ac'}">${STATUT_BADGE[h.nouveau_statut]?.label || h.nouveau_statut}</span>
+              <span class="pill mu">${SOURCE_LABEL[h.source] || h.source}</span>
+              <span style="font-size:11.5px;color:var(--mu);margin-left:auto">${String(h.created_at || '').replace('T', ' ').slice(0, 16)}</span>
+            </div>
+            ${h.motif ? `<div style="font-size:12.5px;color:var(--tx);margin-top:3px">${esc(h.motif)}</div>` : ''}
+          </div>`
+          )
+          .join('')}
+      </div>
+    </div>`;
+
+  const foot = `
+    <button class="btn er" style="margin-right:auto" onclick="deleteCheque(${ch.id}, '${esc(ch.numero)}')">Supprimer</button>
+    <button class="btn" onclick='openChequeModal(${JSON.stringify(ch).replace(/'/g, "&#39;")})'>Modifier</button>
+    <button class="btn p" onclick="closeModal()">Fermer</button>`;
+
+  openModal(`Fiche Chèque N° ${ch.numero}`, body, foot, true);
+}
+
+async function changeChequeStatut(id, statut) {
+  const motif = document.getElementById('chq-motif')?.value || '';
+  await api(`/api/cheques/${id}/statut`, { method: 'POST', body: { statut, motif } });
+  toast('Statut mis à jour et consigné dans l’historique.', 'ok');
+  await openChequeDetail(id);
+  renderCurrent();
+}
+
+async function linkChequeOp(chequeId, opId) {
+  await api(`/api/cheques/${chequeId}/link`, { method: 'POST', body: { operation_id: opId, mark_encaisse: true } });
+  toast(opId ? 'Chèque rapproché et marqué encaissé.' : 'Lien retiré.', 'ok');
+  await openChequeDetail(chequeId);
+  renderCurrent();
+}
+
+async function uploadChequeScan(id, input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  const b64 = await fileToBase64(file);
+  await api(`/api/cheques/${id}/scan`, {
+    method: 'POST',
+    body: { filename: file.name, mime: file.type, content_base64: b64 },
   });
-  $('#view').onclick = guard(async (e) => {
-    const t = e.target;
-    if (t.dataset.del) { if (!confirm('Supprimer ce compte ET tous ses mouvements ?')) return; await api('/api/accounts/' + t.dataset.del, { method: 'DELETE' }); await boot(); render(); }
-    if (t.dataset.edit) {
-      const a = list.find((x) => x.id === t.dataset.edit);
-      const v = await formDialog('Modifier le compte', fields(), a); if (!v) return;
-      await api('/api/accounts/' + a.id, { method: 'PUT', body: v }); await boot(); render();
+  toast('Scan du chèque archivé.', 'ok');
+  await openChequeDetail(id);
+  renderCurrent();
+}
+
+async function deleteChequeScan(id) {
+  if (!confirm('Supprimer le scan archivé de ce chèque ?')) return;
+  await api(`/api/cheques/${id}/scan`, { method: 'DELETE' });
+  toast('Scan supprimé.', 'ok');
+  await openChequeDetail(id);
+  renderCurrent();
+}
+
+async function deleteCheque(id, numero) {
+  if (!confirm(`Supprimer définitivement le chèque N° ${numero} et son historique ?`)) return;
+  await api(`/api/cheques/${id}`, { method: 'DELETE' });
+  closeModal();
+  toast('Chèque supprimé.', 'ok');
+  renderCurrent();
+}
+
+// ---------- 5. RAPPROCHEMENT BANCAIRE ----------
+async function renderRapprochement() {
+  document.getElementById('top-actions').innerHTML = `
+    <button class="btn p" onclick="autoMatchAll()">⚡ Rapprochement automatique par N°</button>
+  `;
+  const data = await api('/api/rapprochement');
+  const sug = data.suggestions || [];
+
+  let html = '';
+  if (sug.length === 0) {
+    html += '<div class="card empty">Tous vos chèques en attente sont déjà rapprochés (ou aucun chèque en attente).</div>';
+  } else {
+    html += `<div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">
+      ${sug
+        .map(
+          ({ cheque: ch, matches }) => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+            <div>
+              <span class="pill ${ch.sens === 'recu' ? 'ok' : 'in'}">${ch.sens === 'recu' ? 'Reçu' : 'Émis'}</span>
+              <strong class="mono" style="margin-left:6px">Chèque N° ${esc(ch.numero)}</strong> — ${esc(ch.beneficiaire)}
+              <span style="color:var(--mu);font-size:12.5px"> (${esc(ch.banque_emettrice || ch.compte_nom || '')} · Éch. ${fmtDate(ch.date_echeance)})</span>
+            </div>
+            <div style="font-size:16px;font-weight:700">${fmt(ch.montant)}</div>
+          </div>
+          ${
+            matches.length === 0
+              ? '<div style="font-size:12.5px;color:var(--mu)">Aucune opération correspondante trouvée dans les relevés importés.</div>'
+              : matches
+                  .map(
+                    (m) => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:9px 12px;border-radius:9px;background:var(--sf2);border:1px solid var(--line);margin-top:6px">
+                    <div>
+                      <span class="pill ${m.score >= 70 ? 'ok' : 'wa'}">Confiance ${m.score}%</span>
+                      <strong style="margin-left:6px">${fmtDate(m.operation.date_op)}</strong> · ${esc(m.operation.libelle)}
+                      <div style="font-size:11.5px;color:var(--mu);margin-top:2px">${esc(m.operation.compte_nom || '')} · ${m.reasons.join(' • ')}</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <strong class="mono">${m.operation.debit > 0 ? fmt(m.operation.debit) : fmt(m.operation.credit)}</strong>
+                      <button class="btn sm ok" onclick="quickLink(${ch.id}, ${m.operation.id})">Lier &amp; encaisser</button>
+                    </div>
+                  </div>`
+                  )
+                  .join('')
+          }
+        </div>`
+        )
+        .join('')}
+    </div>`;
+  }
+
+  if ((data.unlinked_cheque_ops || []).length > 0) {
+    html += `
+      <div class="card">
+        <div class="card-h"><h3>Opérations « Chèque » sur relevés non encore archivées</h3></div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Date</th><th>Compte</th><th>N° détecté</th><th>Libellé</th><th class="num">Montant</th></tr></thead>
+          <tbody>
+            ${data.unlinked_cheque_ops
+              .map(
+                (o) => `
+              <tr>
+                <td>${fmtDate(o.date_op)}</td>
+                <td>${esc(o.compte_nom || '—')}</td>
+                <td class="mono"><strong>${esc(o.cheque_numero || '—')}</strong></td>
+                <td>${esc(o.libelle)}</td>
+                <td class="num ${o.debit > 0 ? 'debit' : 'credit'}">${o.debit > 0 ? fmt(o.debit) : fmt(o.credit)}</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table></div>
+      </div>`;
+  }
+
+  document.getElementById('view').innerHTML = html;
+}
+
+async function quickLink(chId, opId) {
+  await api(`/api/cheques/${chId}/link`, { method: 'POST', body: { operation_id: opId, mark_encaisse: true } });
+  toast('Chèque rapproché et marqué encaissé.', 'ok');
+  renderRapprochement();
+}
+
+async function autoMatchAll() {
+  const res = await api('/api/rapprochement/auto', { method: 'POST' });
+  toast(`${res.matched} chèque(s) rapproché(s) automatiquement.`, res.matched > 0 ? 'ok' : 'wa');
+  renderRapprochement();
+}
+
+// ---------- 6. IMPORTATION PDF / EXCEL / CSV ----------
+const OP_FIELDS = [
+  ['date_op', "Date d'opération *"],
+  ['date_valeur', 'Date de valeur'],
+  ['libelle', 'Libellé / Description *'],
+  ['debit', 'Débit'],
+  ['credit', 'Crédit'],
+  ['montant', 'Montant (colonne unique)'],
+  ['solde_ligne', 'Solde ligne'],
+  ['cheque_numero', 'N° Chèque'],
+  ['reference', 'Référence'],
+  ['type_op', 'Type opération'],
+  ['categorie', 'Catégorie'],
+];
+
+const CHQ_FIELDS = [
+  ['numero', 'N° Chèque *'],
+  ['beneficiaire', 'Bénéficiaire *'],
+  ['montant', 'Montant *'],
+  ['banque_emettrice', 'Banque émettrice'],
+  ['sens', 'Sens (Émis / Reçu)'],
+  ['date_emission', "Date d'émission"],
+  ['date_echeance', "Date d'échéance"],
+  ['statut', 'Statut'],
+  ['objet', 'Objet'],
+];
+
+async function renderImport() {
+  document.getElementById('top-actions').innerHTML = `
+    <a class="btn sm" href="/api/templates/operations.xlsx">Modèle Opérations .xlsx</a>
+    <a class="btn sm" href="/api/templates/cheques.xlsx">Modèle Chèques .xlsx</a>
+  `;
+  if (!STATE.importSession.compte_id && STATE.comptes[0]) {
+    STATE.importSession.compte_id = String(STATE.comptes[0].id);
+  }
+  const impHist = (await api('/api/imports')).imports || [];
+  const s = STATE.importSession;
+  const pv = s.preview;
+
+  let html = `
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-h"><h3>1. Choisir le type d'import et le fichier (.pdf, .xlsx, .csv)</h3></div>
+      <div class="form-grid" style="margin-bottom:14px">
+        <div>
+          <label class="fl">Type de données à importer</label>
+          <select onchange="STATE.importSession.target=this.value;STATE.importSession.mapping=null;if(STATE.importSession.content_base64)runImportPreview();else renderImport()">
+            <option value="operations" ${s.target === 'operations' ? 'selected' : ''}>Relevé bancaire — Opérations (PDF / Excel / CSV)</option>
+            <option value="cheques" ${s.target === 'cheques' ? 'selected' : ''}>Registre de chèques (Excel / CSV)</option>
+          </select>
+        </div>
+        <div>
+          <label class="fl">Compte bancaire de destination *</label>
+          <select onchange="STATE.importSession.compte_id=this.value;if(STATE.importSession.content_base64)runImportPreview()">
+            ${compteOptions(s.compte_id)}
+          </select>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dz" onclick="document.getElementById('imp-file').click()"
+           ondragover="event.preventDefault();this.classList.add('drag')"
+           ondragleave="this.classList.remove('drag')"
+           ondrop="handleImportDrop(event)">
+        <div style="font-size:26px;margin-bottom:6px">📄</div>
+        <div style="font-weight:700;font-size:15px">${s.filename ? `Fichier chargé : ${esc(s.filename)}` : 'Glissez un relevé PDF, Excel (.xlsx) ou CSV ici'}</div>
+        <div style="font-size:12.5px;color:var(--mu);margin-top:4px">Formats pris en charge : PDF multi-banques, Excel (.xlsx), CSV (; ou ,) · Jusqu'à 25 Mo</div>
+        <input id="imp-file" type="file" accept=".pdf,.xlsx,.csv,.txt" style="display:none" onchange="handleImportFile(this.files[0])">
+      </div>
+    </div>`;
+
+  if (pv) {
+    // Mappage manuel pour Excel / CSV
+    if (pv.fileType !== 'pdf') {
+      const fields = s.target === 'cheques' ? CHQ_FIELDS : OP_FIELDS;
+      html += `
+        <div class="card" style="margin-bottom:18px">
+          <div class="card-h">
+            <h3>2. Correspondance des colonnes (automatique &amp; modifiable)</h3>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              ${
+                (pv.sheets || []).length > 1
+                  ? `<select style="width:auto" onchange="STATE.importSession.sheetName=this.value;STATE.importSession.mapping=null;runImportPreview()">
+                      ${pv.sheets.map((sh) => `<option value="${esc(sh)}" ${sh === pv.activeSheet ? 'selected' : ''}>Feuille : ${esc(sh)}</option>`).join('')}
+                     </select>`
+                  : ''
+              }
+              <label style="font-size:12px;color:var(--mu)">Ligne d'en-tête :
+                <input type="number" min="1" max="30" style="width:68px;display:inline-block" value="${(pv.headerRowIndex || 0) + 1}"
+                       onchange="STATE.importSession.headerRowIndex=Math.max(0,parseInt(this.value,10)-1);STATE.importSession.mapping=null;runImportPreview()">
+              </label>
+            </div>
+          </div>
+          <div class="grid3">
+            ${fields
+              .map(
+                ([key, lbl]) => `
+              <div>
+                <label class="fl">${lbl}</label>
+                <select onchange="updateMapping('${key}', this.value)">
+                  <option value="">— Ignorer —</option>
+                  ${(pv.headers || [])
+                    .map((h, idx) => `<option value="${idx}" ${pv.mapping?.[key] === idx ? 'selected' : ''}>Col ${idx + 1} : ${esc(h)}</option>`)
+                    .join('')}
+                </select>
+              </div>`
+              )
+              .join('')}
+          </div>
+        </div>`;
     }
-  });
-}
 
-/* ---------------------------------- Banques ---------------------------------- */
-async function banks() {
-  const admin = state.user.role === 'admin';
-  $('#view').innerHTML = head('Banques', 'Établissements disponibles', admin ? '<button class="primary" id="add">Nouvelle banque</button>' : '') +
-  `<div class="card scroll"><table><thead><tr><th>Nom</th><th>Code</th><th>Notes</th>${admin ? '<th></th>' : ''}</tr></thead><tbody>${state.banks.map((b) => `<tr><td>${esc(b.name)}</td><td>${b.code ? `<span class="tag">${esc(b.code)}</span>` : ''}</td><td class="mut">${esc(b.notes)}</td>${admin ? `<td class="n"><button class="sm" data-edit="${b.id}">Modifier</button> <button class="sm danger" data-del="${b.id}">Supprimer</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
-  if (!admin) return;
-  const fields = [{ name: 'name', label: 'Nom', required: true }, { name: 'code', label: 'Code' }, { name: 'notes', label: 'Notes' }];
-  $('#add').onclick = guard(async () => { const v = await formDialog('Nouvelle banque', fields); if (!v) return; await api('/api/banks', { method: 'POST', body: v }); await boot(); render(); });
-  $('#view').onclick = guard(async (e) => {
-    const t = e.target;
-    if (t.dataset.del) { if (!confirm('Supprimer cette banque ?')) return; await api('/api/banks/' + t.dataset.del, { method: 'DELETE' }); await boot(); render(); }
-    if (t.dataset.edit) { const b = state.banks.find((x) => x.id === t.dataset.edit); const v = await formDialog('Modifier la banque', fields, b); if (!v) return; await api('/api/banks/' + b.id, { method: 'PUT', body: v }); await boot(); render(); }
-  });
-}
-
-/* ------------------------------- Utilisateurs -------------------------------- */
-async function users() {
-  state.users = (await api('/api/users')).items;
-  $('#view').innerHTML = head('Utilisateurs', 'Gérez les accès à l\'application', '<button class="primary" id="add">Nouvel utilisateur</button>') +
-  `<div class="card scroll"><table><thead><tr><th>Identifiant</th><th>Nom</th><th>Rôle</th><th>Statut</th><th></th></tr></thead><tbody>${state.users.map((u) => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td><span class="tag ${u.role === 'admin' ? 'admin' : ''}">${u.role === 'admin' ? 'Administrateur' : 'Utilisateur'}</span></td><td>${u.active ? '<span class="tag ok">Actif</span>' : '<span class="tag off">Désactivé</span>'}</td><td class="n"><button class="sm" data-edit="${u.id}">Modifier</button> <button class="sm danger" data-del="${u.id}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>`;
-  const roles = [{ value: 'user', label: 'Utilisateur' }, { value: 'admin', label: 'Administrateur' }];
-  $('#add').onclick = guard(async () => {
-    const v = await formDialog('Nouvel utilisateur', [{ name: 'username', label: 'Identifiant', required: true, autocomplete: 'off' }, { name: 'displayName', label: 'Nom affiché' }, { name: 'password', label: 'Mot de passe (8 min.)', type: 'password', required: true, autocomplete: 'new-password' }, { name: 'role', label: 'Rôle', type: 'select', options: roles }]);
-    if (!v) return; await api('/api/users', { method: 'POST', body: v }); render();
-  });
-  $('#view').onclick = guard(async (e) => {
-    const t = e.target;
-    if (t.dataset.del) { if (!confirm('Supprimer cet utilisateur ?')) return; await api('/api/users/' + t.dataset.del, { method: 'DELETE' }); render(); }
-    if (t.dataset.edit) {
-      const u = state.users.find((x) => x.id === t.dataset.edit);
-      const v = await formDialog('Modifier ' + u.username, [{ name: 'displayName', label: 'Nom affiché' }, { name: 'role', label: 'Rôle', type: 'select', options: roles }, { name: 'active', label: 'Compte actif', type: 'checkbox' }, { name: 'password', label: 'Nouveau mot de passe (laisser vide = inchangé)', type: 'password', autocomplete: 'new-password' }], u);
-      if (!v) return; if (!v.password) delete v.password;
-      await api('/api/users/' + u.id, { method: 'PUT', body: v }); render();
+    // Alertes de lecture (lignes illisibles / ambiguës)
+    if ((pv.warnings || []).length > 0) {
+      html += `
+        <div class="alert wa">
+          <div class="alert-title">⚠️ ${pv.warnings.length} ligne(s) n'ont pas pu être lues avec certitude — Vérification conseillée</div>
+          <div class="alert-body" style="max-height:220px;overflow-y:auto">
+            ${pv.warnings
+              .map(
+                (w) => `
+              <div style="padding:6px 0;border-top:1px solid rgba(217,119,6,.2)">
+                <span class="pill wa">Ligne ${w.lineNo}${w.page ? ' · P.' + w.page : ''}</span>
+                <strong style="margin-left:6px">${esc(w.reason)}</strong>
+                <div class="mono" style="color:var(--mu);margin-top:2px;word-break:break-all">${esc(w.rawText)}</div>
+              </div>`
+              )
+              .join('')}
+          </div>
+        </div>`;
     }
+
+    // Aperçu éditable & validation
+    html += `
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-h">
+          <h3>${pv.fileType === 'pdf' ? '2' : '3'}. Aperçu avant confirmation (${pv.rows.length} ligne(s) prête(s))</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            ${pv.duplicates_count > 0 ? `<span class="pill wa">${pv.duplicates_count} doublon(s) détecté(s)</span>` : ''}
+            ${s.target === 'operations' ? `<button class="btn sm" onclick="addManualPreviewRow()">+ Ajouter une ligne</button>` : ''}
+            <button class="btn sm" onclick="STATE.importSession.preview=null;STATE.importSession.filename='';STATE.importSession.content_base64='';renderImport()">Réinitialiser</button>
+          </div>
+        </div>
+
+        ${
+          s.target === 'operations'
+            ? `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;background:var(--sf2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px">
+                <div style="flex:1;min-width:180px">
+                  <label class="fl">Solde final extrait du relevé (pour contrôle d'écart)</label>
+                  <input id="imp-solde-releve" type="number" step="0.01" value="${pv.solde_releve_extrait ?? ''}" placeholder="Ex: 1450000.00">
+                </div>
+                <div style="flex:0 0 160px">
+                  <label class="fl">Date du solde relevé</label>
+                  <input id="imp-solde-date" type="date" value="${esc(pv.solde_releve_date || new Date().toISOString().slice(0, 10))}">
+                </div>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+                  <input id="imp-skip-dup" type="checkbox" checked style="width:auto"> Ignorer les doublons
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+                  <input id="imp-auto-chq" type="checkbox" checked style="width:auto"> Rapprocher les chèques par N°
+                </label>
+              </div>`
+            : `<div style="margin-bottom:12px"><label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input id="imp-skip-dup" type="checkbox" checked style="width:auto"> Ignorer les numéros de chèque déjà existants</label></div>`
+        }
+
+        <div class="tbl-wrap" style="max-height:420px;overflow-y:auto">
+          ${
+            s.target === 'operations'
+              ? `<table>
+                  <thead><tr><th>Date</th><th>Libellé</th><th>Type</th><th>N° Chèque</th><th class="num">Débit</th><th class="num">Crédit</th><th>Statut</th><th></th></tr></thead>
+                  <tbody>
+                    ${pv.rows
+                      .map(
+                        (r, idx) => `
+                      <tr style="${r.is_duplicate ? 'opacity:.55' : ''}">
+                        <td><input type="date" style="width:130px" value="${esc(r.date_op || '')}" onchange="STATE.importSession.preview.rows[${idx}].date_op=this.value"></td>
+                        <td><input type="text" value="${esc(r.libelle || '')}" onchange="STATE.importSession.preview.rows[${idx}].libelle=this.value"></td>
+                        <td><span class="pill ac">${esc(r.type_op)}</span></td>
+                        <td><input type="text" class="mono" style="width:95px" value="${esc(r.cheque_numero || '')}" onchange="STATE.importSession.preview.rows[${idx}].cheque_numero=this.value"></td>
+                        <td><input type="number" step="0.01" style="width:110px;text-align:right" value="${r.debit || 0}" onchange="STATE.importSession.preview.rows[${idx}].debit=Number(this.value)"></td>
+                        <td><input type="number" step="0.01" style="width:110px;text-align:right" value="${r.credit || 0}" onchange="STATE.importSession.preview.rows[${idx}].credit=Number(this.value)"></td>
+                        <td>
+                          ${r.is_duplicate ? '<span class="pill wa">Doublon</span>' : '<span class="pill ok">Nouveau</span>'}
+                          ${r.matched_cheque ? `<span class="pill in">🔗 Chq ${esc(r.matched_cheque.numero)}</span>` : ''}
+                        </td>
+                        <td><button class="btn sm er" onclick="STATE.importSession.preview.rows.splice(${idx},1);renderImport()">✕</button></td>
+                      </tr>`
+                      )
+                      .join('')}
+                  </tbody>
+                </table>`
+              : `<table>
+                  <thead><tr><th>N° Chèque</th><th>Sens</th><th>Bénéficiaire</th><th>Banque</th><th>Échéance</th><th class="num">Montant</th><th>Statut</th><th></th></tr></thead>
+                  <tbody>
+                    ${pv.rows
+                      .map(
+                        (r, idx) => `
+                      <tr style="${r.is_duplicate ? 'opacity:.55' : ''}">
+                        <td class="mono"><strong>${esc(r.numero)}</strong></td>
+                        <td>${r.sens === 'recu' ? 'Reçu' : 'Émis'}</td>
+                        <td>${esc(r.beneficiaire)}</td>
+                        <td>${esc(r.banque_emettrice || '—')}</td>
+                        <td>${fmtDate(r.date_echeance)}</td>
+                        <td class="num"><strong>${fmt(r.montant)}</strong></td>
+                        <td>${r.is_duplicate ? '<span class="pill wa">Existant</span>' : '<span class="pill ok">Nouveau</span>'}</td>
+                        <td><button class="btn sm er" onclick="STATE.importSession.preview.rows.splice(${idx},1);renderImport()">✕</button></td>
+                      </tr>`
+                      )
+                      .join('')}
+                  </tbody>
+                </table>`
+          }
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">
+          <button class="btn p" onclick="confirmImport()" ${pv.rows.length === 0 ? 'disabled' : ''}>✅ Confirmer l'import (${pv.rows.length} lignes)</button>
+        </div>
+      </div>`;
+  }
+
+  // Historique des imports
+  html += `
+    <div class="card">
+      <div class="card-h"><h3>Historique des importations</h3></div>
+      ${
+        impHist.length === 0
+          ? '<div class="empty">Aucun fichier importé pour le moment.</div>'
+          : `<div class="tbl-wrap"><table>
+              <thead><tr><th>Date</th><th>Fichier</th><th>Type</th><th>Compte</th><th>Importées</th><th>Doublons</th><th>Alertes</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${impHist
+                  .map(
+                    (i) => `
+                  <tr>
+                    <td style="white-space:nowrap">${String(i.created_at || '').replace('T', ' ').slice(0, 16)}</td>
+                    <td><strong>${esc(i.filename)}</strong></td>
+                    <td><span class="pill ac">${esc(i.file_type.toUpperCase())}</span> · ${i.target === 'cheques' ? 'Chèques' : 'Opérations'}</td>
+                    <td>${esc(i.compte_nom || '—')}</td>
+                    <td><span class="pill ok">${i.imported_rows}</span></td>
+                    <td>${i.skipped_duplicates}</td>
+                    <td>${i.warning_count > 0 ? `<span class="pill wa">${i.warning_count} alerte(s)</span>` : '<span class="pill ok">0</span>'}</td>
+                    <td><button class="btn sm er" onclick="undoImport(${i.id})">Annuler</button></td>
+                  </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table></div>`
+      }
+    </div>`;
+
+  document.getElementById('view').innerHTML = html;
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
 }
 
-/* -------------------------------- Intégrations -------------------------------- */
-async function integrations() {
-  const i = await api('/api/integrations/info');
-  const st = (ok, label) => `<span class="stat"><span class="dot ${ok ? 'ok' : ''}"></span>${label} : ${ok ? 'configuré' : 'non configuré'}</span>`;
-  $('#view').innerHTML = head('Intégrations', 'Connexion à n8n et LibreChat') +
-  `<div class="card pad doc"><h3>n8n</h3>
-    <p>${st(i.n8nKeyConfigured, 'Clé API')}${st(i.webhookConfigured, 'Webhook sortant')}</p>
-    <p>Dans un nœud <b>HTTP Request</b>, ajoutez l'en-tête <code>x-api-key</code> avec la valeur de <code>N8N_API_KEY</code>.</p>
-    <pre>GET  ${esc(i.publicUrl)}/api/integrations/summary
-GET  ${esc(i.publicUrl)}/api/integrations/transactions?from=2026-01-01&amp;q=loyer
-POST ${esc(i.publicUrl)}/api/integrations/transactions
-     {"transactions":[{"accountNumber":"00123...","date":"2026-12-01","label":"Virement","amount":-15000,"reference":"VIR-001"}]}</pre>
-    <p class="mut">Montant <code>amount</code> négatif = débit, positif = crédit (ou utilisez <code>debit</code> / <code>credit</code>). Une <code>reference</code> déjà présente sur le compte est ignorée (anti-doublon). Événements du webhook : <code>transaction.created</code>, <code>account.low_balance</code>, <code>user.created</code>.</p></div>
-  <div class="card pad doc"><h3>LibreChat</h3>
-    <p>${st(i.librechatKeyConfigured, 'Clé API (lecture seule)')}</p>
-    <p>Dans LibreChat : <b>Agents → Actions → Ajouter</b>, importez le schéma depuis <a href="/openapi.json" target="_blank"><code>${esc(i.publicUrl)}/openapi.json</code></a>, authentification <b>Bearer</b> avec la valeur de <code>LIBRECHAT_API_KEY</code>.
-    L'agent pourra répondre à « quel est mon solde BNA ? » ou « liste les débits de novembre ».</p></div>`;
+function handleImportDrop(e) {
+  e.preventDefault();
+  document.getElementById('dz')?.classList.remove('drag');
+  const file = e.dataTransfer?.files?.[0];
+  if (file) handleImportFile(file);
 }
 
-render();
+async function handleImportFile(file) {
+  if (!file) return;
+  try {
+    STATE.importSession.filename = file.name;
+    STATE.importSession.content_base64 = await fileToBase64(file);
+    STATE.importSession.sheetName = '';
+    STATE.importSession.headerRowIndex = null;
+    STATE.importSession.mapping = null;
+    await runImportPreview();
+  } catch (err) {
+    toast(err.message, 'er');
+  }
+}
+
+async function runImportPreview() {
+  const s = STATE.importSession;
+  if (!s.content_base64) return;
+  try {
+    s.preview = await api('/api/import/preview', {
+      method: 'POST',
+      body: {
+        filename: s.filename,
+        content_base64: s.content_base64,
+        compte_id: s.compte_id ? Number(s.compte_id) : null,
+        target: s.target,
+        sheetName: s.sheetName || undefined,
+        headerRowIndex: s.headerRowIndex,
+        mapping: s.mapping,
+      },
+    });
+    renderImport();
+  } catch (err) {
+    toast(err.message, 'er');
+  }
+}
+
+function updateMapping(field, colIdx) {
+  const cur = { ...(STATE.importSession.preview?.mapping || {}) };
+  if (colIdx === '') delete cur[field];
+  else cur[field] = Number(colIdx);
+  STATE.importSession.mapping = cur;
+  runImportPreview();
+}
+
+function addManualPreviewRow() {
+  if (!STATE.importSession.preview) return;
+  STATE.importSession.preview.rows.push({
+    date_op: new Date().toISOString().slice(0, 10),
+    libelle: '',
+    type_op: 'Autre',
+    cheque_numero: '',
+    debit: 0,
+    credit: 0,
+    is_duplicate: false,
+  });
+  renderImport();
+}
+
+async function confirmImport() {
+  const s = STATE.importSession;
+  if (s.target === 'operations' && !s.compte_id) {
+    return toast('Sélectionnez d’abord un compte bancaire de destination.', 'wa');
+  }
+  const soldeEl = document.getElementById('imp-solde-releve');
+  const dateEl = document.getElementById('imp-solde-date');
+  const skipDup = document.getElementById('imp-skip-dup')?.checked !== false;
+  const autoChq = document.getElementById('imp-auto-chq')?.checked !== false;
+
+  try {
+    const res = await api('/api/import/confirm', {
+      method: 'POST',
+      body: {
+        filename: s.filename,
+        file_type: s.preview.fileType,
+        target: s.target,
+        compte_id: s.compte_id ? Number(s.compte_id) : null,
+        rows: s.preview.rows,
+        warnings: s.preview.warnings || [],
+        skip_duplicates: skipDup,
+        auto_match_cheques: autoChq,
+        solde_releve_extrait: soldeEl && soldeEl.value !== '' ? Number(soldeEl.value) : null,
+        solde_releve_date: dateEl ? dateEl.value : null,
+      },
+    });
+    toast(
+      `Import terminé : ${res.imported_rows} ajoutée(s), ${res.skipped_duplicates} doublon(s) ignoré(s)` +
+        (res.linked_cheques ? `, ${res.linked_cheques} chèque(s) rapproché(s) !` : '.'),
+      'ok'
+    );
+    if (res.compte_stats?.a_ecart) {
+      toast(`⚠️ Écart détecté sur ${res.compte_stats.nom} : ${fmt(res.compte_stats.ecart)}`, 'er');
+    }
+    STATE.importSession.preview = null;
+    STATE.importSession.filename = '';
+    STATE.importSession.content_base64 = '';
+    await loadMeta();
+    renderImport();
+  } catch (err) {
+    toast(err.message, 'er');
+  }
+}
+
+async function undoImport(id) {
+  if (!confirm('Annuler cet import et supprimer toutes les opérations créées par ce fichier ?')) return;
+  const res = await api(`/api/imports/${id}`, { method: 'DELETE' });
+  toast(`Import annulé (${res.removed_operations} opération(s) retirée(s)).`, 'ok');
+  renderImport();
+}
+
+// ---------- 7. RAPPORTS & EXPORTS ----------
+async function renderExports() {
+  document.getElementById('top-actions').innerHTML = '';
+  document.getElementById('view').innerHTML = `
+    <div class="grid3">
+      <div class="card">
+        <div style="font-size:28px;margin-bottom:8px">📊</div>
+        <h3 style="margin-bottom:6px">Export Excel complet (.xlsx)</h3>
+        <p style="font-size:13px;color:var(--mu);margin-bottom:16px">
+          Classeur multi-feuilles formaté : Synthèse &amp; Soldes (avec écarts), Opérations bancaires, Archive des chèques et Historique complet des statuts.
+        </p>
+        <a class="btn p" href="/api/export/excel">Télécharger le fichier Excel</a>
+      </div>
+
+      <div class="card">
+        <div style="font-size:28px;margin-bottom:8px">📑</div>
+        <h3 style="margin-bottom:6px">Rapport financier PDF (.pdf)</h3>
+        <p style="font-size:13px;color:var(--mu);margin-bottom:16px">
+          Document prêt à imprimer ou partager : indicateurs clés, alertes d'écart de solde, situation des comptes, suivi des chèques et dernières opérations.
+        </p>
+        <a class="btn p" href="/api/export/pdf" target="_blank">Générer le rapport PDF</a>
+      </div>
+
+      <div class="card">
+        <div style="font-size:28px;margin-bottom:8px">💾</div>
+        <h3 style="margin-bottom:6px">Sauvegarde locale (.json)</h3>
+        <p style="font-size:13px;color:var(--mu);margin-bottom:16px">
+          Copie intégrale de votre base locale (comptes, opérations, chèques, historique et paramètres) pour archivage sécurisé.
+        </p>
+        <a class="btn" href="/api/backup/json">Télécharger la sauvegarde JSON</a>
+      </div>
+    </div>`;
+}
+
+// ---------- 8. PARAMÈTRES ----------
+async function renderSettings() {
+  document.getElementById('top-actions').innerHTML = '';
+  const data = await api('/api/settings');
+  const st = data.settings || {};
+
+  document.getElementById('view').innerHTML = `
+    <div class="grid2">
+      <div class="card">
+        <div class="card-h"><h3>Paramètres généraux &amp; Alertes</h3></div>
+        <form id="f-settings" class="form-grid" onsubmit="saveSettings(event)">
+          <div class="full"><label class="fl">Titulaire / Nom affiché sur les rapports</label><input name="entreprise_nom" value="${esc(st.entreprise_nom || 'Mounir Chellat')}"></div>
+          <div><label class="fl">Alerte échéance chèques (jours avant)</label><input name="alerte_echeance_jours" type="number" min="1" max="90" value="${esc(st.alerte_echeance_jours || '7')}"></div>
+          <div><label class="fl">Seuil d'alerte écart de solde (DA)</label><input name="alerte_ecart_seuil" type="number" step="0.01" min="0" value="${esc(st.alerte_ecart_seuil || '0.01')}"></div>
+          <div><label class="fl">Devise par défaut</label><select name="devise_defaut"><option value="DZD" ${st.devise_defaut==='DZD'?'selected':''}>DZD (Dinar Algérien)</option><option value="EUR" ${st.devise_defaut==='EUR'?'selected':''}>EUR</option><option value="USD" ${st.devise_defaut==='USD'?'selected':''}>USD</option></select></div>
+          <div class="full"><button class="btn p" type="submit">Enregistrer les paramètres</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>Données d'exemple &amp; Confidentialité</h3></div>
+        <p style="font-size:13px;color:var(--mu);margin-bottom:14px">
+          Toutes vos données sont stockées localement sur votre serveur (moteur <strong>${esc(data.dialect.toUpperCase())}</strong>, dossier <span class="mono">${esc(data.data_dir)}</span>). Aucune donnée financière n'est envoyée à un service tiers.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <button class="btn ok" onclick="seedDemo()">Charger données d'exemple</button>
+          <button class="btn er" onclick="clearDemo()">Effacer toutes les données</button>
+        </div>
+        <div style="font-size:12px;color:var(--mu);padding-top:12px;border-top:1px solid var(--line)">
+          Suivi Bancaire v${esc(STATE.meta.version || '1.0.0')} · Réalisé par Mounir Chellat
+        </div>
+      </div>
+    </div>`;
+}
+
+async function saveSettings(e) {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  await api('/api/settings', { method: 'PUT', body: payload });
+  toast('Paramètres sauvegardés.', 'ok');
+  await loadMeta();
+}
+
+async function seedDemo() {
+  try {
+    const res = await api('/api/demo/seed', { method: 'POST' });
+    toast(`Données d'exemple chargées (${res.comptes} comptes, ${res.operations} opérations, ${res.cheques} chèques).`, 'ok');
+    await loadMeta();
+    go('dashboard');
+  } catch (err) {
+    toast(err.message, 'wa');
+  }
+}
+
+async function clearDemo() {
+  if (!confirm('Voulez-vous vraiment effacer tous les comptes, opérations, chèques et scans ?')) return;
+  await api('/api/demo/clear', { method: 'POST' });
+  toast('Base réinitialisée à vide.', 'ok');
+  await loadMeta();
+  go('dashboard');
+}
+
+let _debTimer = null;
+function debounceRender() {
+  clearTimeout(_debTimer);
+  _debTimer = setTimeout(() => renderCurrent(), 220);
+}
+
+// Initialisation
+(async function init() {
+  const savedTheme = localStorage.getItem('sb_theme');
+  if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+  await loadMeta();
+  await renderDashboard();
+})();
 </script>
 </body>
 </html>
