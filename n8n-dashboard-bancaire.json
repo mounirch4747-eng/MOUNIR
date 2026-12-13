@@ -1,0 +1,223 @@
+{
+  "name": "Tableau de bord bancaire",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "banque-dashboard",
+        "authentication": "basicAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b2c7c6d0-1f0e-4a52-9a53-5b1c9a7d1001",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "dashboard-login",
+          "name": "Dashboard login"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg1",
+              "name": "baseUrl",
+              "value": "http://suivi-bancaire:3000",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.baseUrl }}/api/integrations/summary",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Résumé",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "suivi-bancaire-api",
+          "name": "Suivi Bancaire API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.baseUrl }}/api/integrations/transactions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "from",
+              "value": "={{ $now.minus({ days: 29 }).toFormat('yyyy-LL-dd') }}"
+            },
+            {
+              "name": "limit",
+              "value": "2000"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Mouvements",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "suivi-bancaire-api",
+          "name": "Suivi Bancaire API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Nœud Code : construit la page HTML du tableau de bord à partir de l'API Suivi Bancaire.\nconst sum = $('Résumé').first().json;\nconst txr = $('Mouvements').first().json;\nconst items = txr.items || [];\nconst banks = sum.banks || [];\nconst totals = sum.totals || {};\nconst cur = Object.keys(totals)[0] || 'DZD';\n\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst nf = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\nconst fmt = (n, c = cur) => nf.format(n || 0) + ' ' + c;\n\n// ---- 30 derniers jours ----\nconst days = [];\nfor (let i = 29; i >= 0; i--) days.push($now.minus({ days: i }).toFormat('yyyy-LL-dd'));\nconst byDay = Object.fromEntries(days.map((d) => [d, { in: 0, out: 0 }]));\nlet totIn = 0, totOut = 0, pending = 0, count = 0;\nfor (const t of items) {\n  if (t.currency !== cur) continue;\n  count++;\n  totIn += t.credit; totOut += t.debit;\n  if (byDay[t.date]) { byDay[t.date].in += t.credit; byDay[t.date].out += t.debit; }\n  if (!t.reconciled) pending++;\n}\nconst maxDay = Math.max(1, ...days.flatMap((d) => [byDay[d].in, byDay[d].out]));\nconst net = totIn - totOut;\n\n// ---- Banques ----\nconst sorted = [...banks].sort((a, b) => (b.balances[cur] || 0) - (a.balances[cur] || 0));\nconst maxBank = Math.max(1, ...sorted.map((b) => Math.max(0, b.balances[cur] || 0)));\nconst nbAccounts = banks.reduce((n, b) => n + b.accounts.length, 0);\n\n// ---- Alertes solde bas ----\nconst alerts = [];\nfor (const b of banks) for (const a of b.accounts) {\n  if (a.alertThreshold !== null && a.alertThreshold !== undefined && a.balance < a.alertThreshold) alerts.push({ bank: b.name, a });\n}\n\nconst kpi = (label, value, cls = '', hero = false) => `<div class=\"kpi${hero ? ' hero' : ''}\"><div class=\"l\">${esc(label)}</div><div class=\"v ${cls}\">${value}</div></div>`;\n\nconst html = `<!doctype html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta http-equiv=\"refresh\" content=\"300\"><title>Tableau de bord bancaire</title>\n<style>\n:root{--bg:#f8f9fb;--sf:#fff;--ln:#eceef3;--tx:#0f172a;--t2:#475569;--mut:#8a94a6;--pri:#4f46e5;--soft:#eef0ff;--neg:#dc2626;--pos:#059669}\n@media(prefers-color-scheme:dark){:root{--bg:#0a0c11;--sf:#11141b;--ln:#1c212b;--tx:#f1f5f9;--t2:#a6b0c3;--mut:#6b7488;--pri:#a5b4fc;--soft:rgba(129,140,248,.13);--neg:#f87171;--pos:#34d399}}\n*{box-sizing:border-box}body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;background:var(--bg);color:var(--tx)}\n.w{max-width:1100px;margin:0 auto;padding:32px 20px 56px}\nheader{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px;margin-bottom:24px}\nh1{margin:0;font-size:22px;font-weight:650;letter-spacing:-.02em}header p{margin:2px 0 0;color:var(--mut)}\n.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:20px}\n.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;margin-bottom:20px;overflow:hidden}\n.grid .card{margin:0}.pad{padding:20px}\n.kpi{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:18px 20px}\n.kpi.hero{background:var(--soft);border-color:transparent}.kpi.hero .v{color:var(--pri)}\n.kpi .l{color:var(--mut);font-size:12px;font-weight:500}.kpi .v{font-size:22px;font-weight:650;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}\n.card h3{margin:0;padding:16px 20px;font-size:14px;font-weight:600;border-bottom:1px solid var(--ln)}\n.two{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-bottom:20px}.two .card{margin:0}\n@media(max-width:800px){.two{grid-template-columns:1fr}}\n.bank{padding:12px 20px;border-bottom:1px solid var(--ln)}.bank:last-child{border:0}\n.bank .r{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.bank .r span:last-child{font-variant-numeric:tabular-nums;font-weight:600}\n.bar{height:6px;border-radius:9px;background:var(--ln);overflow:hidden}.bar i{display:block;height:100%;background:var(--pri);border-radius:9px}\n.chart{display:flex;align-items:flex-end;gap:3px;height:150px;padding:16px 20px 8px}\n.d{flex:1;display:flex;align-items:flex-end;gap:1px;height:100%}.d b{flex:1;border-radius:2px 2px 0 0;min-height:1px}\n.d .i{background:var(--pos)}.d .o{background:var(--neg);opacity:.85}\n.lg{display:flex;gap:16px;padding:0 20px 14px;color:var(--mut);font-size:12px}.lg span:before{content:\"\";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--pos)}.lg span.o:before{background:var(--neg)}\ntable{width:100%;border-collapse:collapse}th{padding:10px 16px;text-align:left;font-size:12px;font-weight:500;color:var(--mut);background:var(--bg);border-bottom:1px solid var(--ln)}\ntd{padding:11px 16px;border-bottom:1px solid var(--ln)}tr:last-child td{border:0}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}\n.neg{color:var(--neg)}.pos{color:var(--pos)}.mut{color:var(--mut)}.scroll{overflow-x:auto}\n.alert{padding:12px 20px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;gap:12px}.alert:last-child{border:0}\n.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--ln);font-size:12px;color:var(--t2)}\n.empty{padding:28px;text-align:center;color:var(--mut)}\n</style></head><body><div class=\"w\">\n<header><div><h1>Tableau de bord bancaire</h1><p>Mis à jour le ${esc($now.toFormat('dd/LL/yyyy à HH:mm'))} · ${nbAccounts} compte(s) · ${banks.length} banque(s)</p></div></header>\n\n<div class=\"grid\">\n${Object.entries(totals).map(([c, v]) => kpi('Solde total · ' + c, fmt(v, c), '', true)).join('') || kpi('Solde total', '—', '', true)}\n${kpi('Entrées · 30 jours', '+ ' + fmt(totIn), 'pos')}\n${kpi('Sorties · 30 jours', '− ' + fmt(totOut), 'neg')}\n${kpi('Variation nette · 30 jours', (net >= 0 ? '+ ' : '− ') + fmt(Math.abs(net)), net >= 0 ? 'pos' : 'neg')}\n${kpi('Non rapprochés', String(pending))}\n</div>\n\n<div class=\"card\"><h3>Flux des 30 derniers jours (${esc(cur)})</h3>\n<div class=\"chart\">${days.map((d) => `<div class=\"d\" title=\"${esc(d)} : +${fmt(byDay[d].in)} / −${fmt(byDay[d].out)}\"><b class=\"i\" style=\"height:${(byDay[d].in / maxDay * 100).toFixed(1)}%\"></b><b class=\"o\" style=\"height:${(byDay[d].out / maxDay * 100).toFixed(1)}%\"></b></div>`).join('')}</div>\n<div class=\"lg\"><span>Entrées</span><span class=\"o\">Sorties</span></div></div>\n\n<div class=\"two\">\n<div class=\"card\"><h3>Répartition par banque</h3>${sorted.length ? sorted.map((b) => { const v = b.balances[cur] || 0; return `<div class=\"bank\"><div class=\"r\"><span>${esc(b.name)}</span><span class=\"${v < 0 ? 'neg' : ''}\">${fmt(v)}</span></div><div class=\"bar\"><i style=\"width:${(Math.max(0, v) / maxBank * 100).toFixed(1)}%\"></i></div></div>`; }).join('') : '<div class=\"empty\">Aucun compte.</div>'}</div>\n<div class=\"card\"><h3>Alertes solde bas</h3>${alerts.length ? alerts.map((x) => `<div class=\"alert\"><span>${esc(x.bank)} · ${esc(x.a.label)}</span><span class=\"neg\">${fmt(x.a.balance, x.a.currency)}</span></div>`).join('') : '<div class=\"empty\">Aucune alerte.</div>'}</div>\n</div>\n\n<div class=\"card\"><h3>Derniers mouvements</h3>${items.length ? `<div class=\"scroll\"><table><thead><tr><th>Date</th><th>Compte</th><th>Libellé</th><th class=\"n\">Montant</th></tr></thead><tbody>${items.slice(0, 12).map((t) => `<tr><td>${esc(t.date)}</td><td>${esc(t.accountLabel)}<br><span class=\"mut\">${esc(t.bankName)}</span></td><td>${esc(t.label)}${t.reconciled ? '' : ' <span class=\"tag\">à rapprocher</span>'}</td>${t.debit ? `<td class=\"n neg\">− ${fmt(t.debit, t.currency)}</td>` : `<td class=\"n pos\">+ ${fmt(t.credit, t.currency)}</td>`}</tr>`).join('')}</tbody></table></div>` : '<div class=\"empty\">Aucun mouvement sur 30 jours.</div>'}</div>\n</div></body></html>`;\n\nreturn [{ json: { html } }];\n"
+      },
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "Générer HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "name": "Répondre",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Tableau de bord bancaire\n1. Créez les 2 identifiants (Credentials) :\n- **Header Auth** « Suivi Bancaire API » : Name = `x-api-key`, Value = votre `N8N_API_KEY`\n- **Basic Auth** « Dashboard login » : l’identifiant / mot de passe pour ouvrir la page\n2. Dans **Config**, mettez l’URL de l’application (réseau Docker ou domaine public)\n3. Activez le workflow, puis ouvrez l’URL **Production** du Webhook",
+        "height": 220,
+        "width": 460
+      },
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "name": "Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -280
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Résumé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Résumé": {
+      "main": [
+        [
+          {
+            "node": "Mouvements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mouvements": {
+      "main": [
+        [
+          {
+            "node": "Générer HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Générer HTML": {
+      "main": [
+        [
+          {
+            "node": "Répondre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}
