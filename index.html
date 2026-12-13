@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suivi Bancaire</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1b2330;--mut:#6b7686;--pri:#0b6e4f;--pri2:#095a41;--bd:#e2e6ec;--danger:#c0392b;--ok:#1e8e5a;--soft:#eef2f6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#171e27;--tx:#e8edf3;--mut:#8b97a6;--bd:#2a3441;--pri:#2bb384;--pri2:#23966e;--soft:#1f2833;--danger:#e8604f}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--bd);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;color:var(--pri)}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav a{padding:7px 12px;border-radius:8px;color:var(--mut);text-decoration:none;font-weight:500}
+nav a.on,nav a:hover{background:var(--soft);color:var(--tx)}
+.who{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px}
+main{max-width:1150px;margin:0 auto;padding:20px}
+h2{margin:0 0 14px;font-size:20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.kpi .v{font-size:22px;font-weight:700}
+.kpi .l{color:var(--mut);font-size:13px}
+.kpi small{display:block;color:var(--mut);margin-top:6px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.neg{color:var(--danger)}.pos{color:var(--ok)}
+button{font:inherit;padding:7px 13px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button:hover{background:var(--soft)}
+button.primary{background:var(--pri);border-color:var(--pri);color:#fff}
+button.primary:hover{background:var(--pri2)}
+button.danger{color:var(--danger)}
+button.sm{padding:3px 9px;font-size:13px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:end}
+.bar label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+input,select{font:inherit;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);max-width:100%}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);padding:20px;width:min(440px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 12px}
+dialog label{display:flex;flex-direction:column;gap:3px;margin-bottom:10px;font-size:13px;color:var(--mut)}
+dialog label input[type=checkbox]{align-self:flex-start;width:18px;height:18px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--soft);font-size:12px}
+.badge.admin{background:var(--pri);color:#fff}
+.login{max-width:360px;margin:12vh auto}
+.login input{width:100%;margin-bottom:10px}
+.err{color:var(--danger);min-height:1.3em;font-size:13px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:10px;z-index:20}
+code,pre{background:var(--soft);border-radius:6px;font-size:13px}
+code{padding:1px 5px}pre{padding:10px;overflow:auto}
+.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n, cur = 'DZD') => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0) + ' ' + cur;
+const cls = (n) => (n < 0 ? 'neg' : '');
+const state = { user: null, banks: [], accounts: [], users: [], filter: { accountId: '', from: '', to: '', q: '' }, txItems: [], currency: 'DZD' };
+
+async function api(p, o = {}) {
+  const r = await fetch(p, { method: o.method || 'GET', headers: { 'content-type': 'application/json', 'x-requested-with': 'fetch' }, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin' });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && state.user && p !== '/api/auth/login') { state.user = null; render(); }
+  if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+  return j;
+}
+function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
+
+function formDialog(title, fields, init = {}) {
+  return new Promise((resolve) => {
+    const d = document.createElement('dialog');
+    const input = (f) => {
+      const v = init[f.name] ?? f.default ?? '';
+      if (f.type === 'select') return `<select name="${f.name}">${f.options.map((o) => `<option value="${esc(o.value)}" ${String(v) === String(o.value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
+      if (f.type === 'checkbox') return `<input type="checkbox" name="${f.name}" ${init[f.name] ?? f.default ? 'checked' : ''}>`;
+      return `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(v)}" ${f.required ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.autocomplete ? `autocomplete="${f.autocomplete}"` : ''}>`;
+    };
+    d.innerHTML = `<form><h3>${esc(title)}</h3>${fields.map((f) => `<label>${esc(f.label)}${input(f)}</label>`).join('')}<div class="row"><button type="button" data-x>Annuler</button><button class="primary">Enregistrer</button></div></form>`;
+    document.body.appendChild(d);
+    const done = (v) => { d.close(); d.remove(); resolve(v); };
+    d.querySelector('[data-x]').onclick = () => done(null);
+    d.addEventListener('cancel', () => done(null));
+    d.querySelector('form').onsubmit = (e) => {
+      e.preventDefault();
+      const out = {};
+      for (const f of fields) { const el = d.querySelector(`[name="${f.name}"]`); out[f.name] = f.type === 'checkbox' ? el.checked : el.value; }
+      done(out);
+    };
+    d.showModal();
+  });
+}
+
+/* ------------------------------- Connexion ------------------------------- */
+function loginView() {
+  $('#app').innerHTML = `<form class="card login" id="lf"><h2>Suivi Bancaire</h2>
+    <input name="u" placeholder="Identifiant" autocomplete="username" required autofocus>
+    <input name="p" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+    <div class="err" id="le"></div><button class="primary" style="width:100%">Se connecter</button></form>`;
+  $('#lf').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const r = await api('/api/auth/login', { method: 'POST', body: { username: e.target.u.value, password: e.target.p.value } });
+      state.user = r.user; await boot(); render();
+    } catch (er) { $('#le').textContent = er.message; }
+  };
+}
+
+/* --------------------------------- Shell --------------------------------- */
+const pages = [
+  ['dashboard', 'Tableau de bord'], ['transactions', 'Mouvements'], ['accounts', 'Comptes'], ['banks', 'Banques'],
+  ['users', 'Utilisateurs', true], ['integrations', 'Intégrations', true],
+];
+const route = () => (location.hash.slice(1) || 'dashboard');
+async function boot() {
+  const [b, a] = await Promise.all([api('/api/banks'), api('/api/accounts')]);
+  state.banks = b.items; state.accounts = a.items;
+  if (state.user.role === 'admin') state.users = (await api('/api/users')).items;
+}
+function shell(content) {
+  const r = route();
+  $('#app').innerHTML = `<header><h1>🏦 Suivi Bancaire</h1><nav>${pages.filter((p) => !p[2] || state.user.role === 'admin').map((p) => `<a href="#${p[0]}" class="${r === p[0] ? 'on' : ''}">${p[1]}</a>`).join('')}</nav>
+  <div class="who"><span>${esc(state.user.displayName)} <span class="badge ${state.user.role}">${state.user.role === 'admin' ? 'admin' : 'utilisateur'}</span></span><button class="sm" id="pw">Mot de passe</button><button class="sm" id="lo">Déconnexion</button></div></header><main id="view">${content}</main>`;
+  $('#lo').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); state.user = null; render(); };
+  $('#pw').onclick = guard(async () => {
+    const v = await formDialog('Changer le mot de passe', [{ name: 'current', label: 'Mot de passe actuel', type: 'password', required: true }, { name: 'next', label: 'Nouveau mot de passe (8 caractères min.)', type: 'password', required: true }]);
+    if (!v) return; await api('/api/auth/password', { method: 'POST', body: v }); toast('Mot de passe modifié');
+  });
+}
+async function render() {
+  if (!state.user) {
+    try { const r = await api('/api/auth/me'); state.user = r.user; state.currency = r.defaultCurrency; await boot(); } catch { return loginView(); }
+  }
+  const r = route();
+  shell('<p class="mut">Chargement…</p>');
+  try { await ({ dashboard, transactions, accounts, banks, users, integrations }[r] || dashboard)(); } catch (e) { $('#view').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
+}
+window.addEventListener('hashchange', render);
+
+/* ------------------------------ Tableau de bord ------------------------------ */
+async function dashboard() {
+  const d = await api('/api/dashboard');
+  const totals = Object.entries(d.totals);
+  $('#view').innerHTML = `<h2>Tableau de bord</h2>
+  <div class="grid">${totals.length ? totals.map(([c, v]) => `<div class="card kpi"><div class="l">Total ${esc(c)}</div><div class="v ${cls(v)}">${money(v, c)}</div></div>`).join('') : '<div class="card kpi"><div class="l">Aucun compte pour le moment</div></div>'}</div>
+  <div class="grid">${d.banks.map((b) => `<div class="card kpi"><div class="l">${esc(b.name)}</div>${Object.entries(b.balances).map(([c, v]) => `<div class="v ${cls(v)}">${money(v, c)}</div>`).join('')}<small>${b.accounts.map((a) => `${esc(a.label)} : ${money(a.balance, a.currency)}`).join('<br>')}</small></div>`).join('')}</div>
+  <div class="card"><h3 style="margin-top:0">Derniers mouvements</h3>${txTable(d.recent, false)}</div>`;
+}
+
+/* -------------------------------- Mouvements -------------------------------- */
+function txTable(items, actions = true) {
+  if (!items.length) return '<p class="mut">Aucun mouvement.</p>';
+  return `<div class="scroll"><table><thead><tr><th>Date</th><th>Banque / compte</th><th>Libellé</th><th>Réf.</th><th class="n">Débit</th><th class="n">Crédit</th>${actions ? '<th>Rapp.</th><th></th>' : ''}</tr></thead><tbody>${items.map((t) => `<tr>
+    <td>${esc(t.date)}</td><td>${esc(t.bankName)}<br><span class="mut">${esc(t.accountLabel)}</span></td><td>${esc(t.label)}${t.source && t.source !== 'manuel' ? ` <span class="badge">${esc(t.source)}</span>` : ''}</td><td>${esc(t.reference)}</td>
+    <td class="n neg">${t.debit ? money(t.debit, t.currency) : ''}</td><td class="n pos">${t.credit ? money(t.credit, t.currency) : ''}</td>
+    ${actions ? `<td><input type="checkbox" data-rec="${t.id}" ${t.reconciled ? 'checked' : ''}></td><td class="n"><button class="sm" data-edit="${t.id}">Modifier</button> <button class="sm danger" data-del="${t.id}">Suppr.</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+}
+const txFields = () => [
+  { name: 'accountId', label: 'Compte', type: 'select', options: state.accounts.map((a) => ({ value: a.id, label: `${a.bankName} — ${a.label}` })) },
+  { name: 'date', label: 'Date', type: 'date', required: true },
+  { name: 'label', label: 'Libellé', required: true },
+  { name: 'reference', label: 'Référence (optionnel)' },
+  { name: 'debit', label: 'Débit (sortie)', type: 'number', step: '0.01' },
+  { name: 'credit', label: 'Crédit (entrée)', type: 'number', step: '0.01' },
+];
+async function transactions() {
+  const f = state.filter;
+  const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
+  const r = await api('/api/transactions?' + qs);
+  state.txItems = r.items;
+  $('#view').innerHTML = `<h2>Mouvements</h2>
+  <div class="bar">
+    <label>Compte<select id="fa"><option value="">Tous</option>${state.accounts.map((a) => `<option value="${a.id}" ${f.accountId === a.id ? 'selected' : ''}>${esc(a.bankName)} — ${esc(a.label)}</option>`).join('')}</select></label>
+    <label>Du<input type="date" id="ff" value="${f.from}"></label><label>Au<input type="date" id="ft" value="${f.to}"></label>
+    <label>Recherche<input id="fq" value="${esc(f.q)}" placeholder="libellé, référence"></label>
+    <button id="fgo">Filtrer</button><button id="exp">Export CSV</button>
+    <button class="primary" id="add" ${state.accounts.length ? '' : 'disabled'}>+ Mouvement</button></div>
+  <div class="card">${txTable(r.items)}<p class="mut">${r.items.length} affiché(s) sur ${r.total}</p></div>`;
+  $('#fgo').onclick = () => { Object.assign(state.filter, { accountId: $('#fa').value, from: $('#ff').value, to: $('#ft').value, q: $('#fq').value }); render(); };
+  $('#exp').onclick = exportCsv;
+  $('#add').onclick = guard(async () => {
+    const v = await formDialog('Nouveau mouvement', txFields(), { date: new Date().toISOString().slice(0, 10), accountId: f.accountId });
+    if (!v) return; await api('/api/transactions', { method: 'POST', body: v }); await boot(); render();
+  });
+  $('#view').onclick = guard(async (e) => {
+    const t = e.target, id = t.dataset.del || t.dataset.edit || t.dataset.rec;
+    if (!id) return;
+    if (t.dataset.rec) { await api('/api/transactions/' + id, { method: 'PUT', body: { reconciled: t.checked } }); return; }
+    if (t.dataset.del) { if (!confirm('Supprimer ce mouvement ?')) return; await api('/api/transactions/' + id, { method: 'DELETE' }); await boot(); return render(); }
+    const tx = state.txItems.find((x) => x.id === id);
+    const fields = txFields().filter((x) => x.name !== 'accountId');
+    const v = await formDialog('Modifier le mouvement', fields, { ...tx, debit: tx.debit || '', credit: tx.credit || '' });
+    if (!v) return; await api('/api/transactions/' + id, { method: 'PUT', body: v }); await boot(); render();
+  });
+}
+function exportCsv() {
+  const q = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Date', 'Banque', 'Compte', 'Libellé', 'Référence', 'Débit', 'Crédit', 'Devise', 'Rapproché'].map(q).join(';')];
+  for (const t of state.txItems) rows.push([t.date, t.bankName, t.accountLabel, t.label, t.reference, String(t.debit).replace('.', ','), String(t.credit).replace('.', ','), t.currency, t.reconciled ? 'oui' : 'non'].map(q).join(';'));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'mouvements-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+}
+
+/* ---------------------------------- Comptes ---------------------------------- */
+async function accounts() {
+  const admin = state.user.role === 'admin';
+  const list = (await api('/api/accounts')).items; state.accounts = list;
+  $('#view').innerHTML = `<h2>Comptes</h2><div class="bar"><button class="primary" id="add">+ Compte</button></div>
+  <div class="card scroll"><table><thead><tr><th>Banque</th><th>Intitulé</th><th>N° compte</th>${admin ? '<th>Propriétaire</th>' : ''}<th class="n">Solde</th><th></th></tr></thead><tbody>${list.map((a) => `<tr><td>${esc(a.bankName)}</td><td>${esc(a.label)}</td><td>${esc(a.number)}</td>${admin ? `<td>${esc(a.ownerName)}</td>` : ''}<td class="n ${cls(a.balance)}">${money(a.balance, a.currency)}</td><td class="n"><button class="sm" data-edit="${a.id}">Modifier</button> <button class="sm danger" data-del="${a.id}">Suppr.</button></td></tr>`).join('') || '<tr><td colspan="6" class="mut">Aucun compte.</td></tr>'}</tbody></table></div>`;
+  const fields = () => [
+    { name: 'bankId', label: 'Banque', type: 'select', options: state.banks.map((b) => ({ value: b.id, label: b.name })) },
+    { name: 'label', label: 'Intitulé du compte', required: true },
+    { name: 'number', label: 'N° de compte / RIB' },
+    { name: 'currency', label: 'Devise', default: state.currency },
+    { name: 'openingBalance', label: 'Solde initial', type: 'number', step: '0.01', default: 0 },
+    { name: 'alertThreshold', label: 'Seuil d\'alerte solde bas (optionnel)', type: 'number', step: '0.01' },
+    ...(admin ? [{ name: 'ownerId', label: 'Propriétaire', type: 'select', options: state.users.map((u) => ({ value: u.id, label: u.username })) }] : []),
+  ];
+  $('#add').onclick = guard(async () => {
+    const v = await formDialog('Nouveau compte', fields(), { ownerId: state.user.id }); if (!v) return;
+    await api('/api/accounts', { method: 'POST', body: v }); await boot(); render();
+  });
+  $('#view').onclick = guard(async (e) => {
+    const t = e.target;
+    if (t.dataset.del) { if (!confirm('Supprimer ce compte ET tous ses mouvements ?')) return; await api('/api/accounts/' + t.dataset.del, { method: 'DELETE' }); await boot(); render(); }
+    if (t.dataset.edit) {
+      const a = list.find((x) => x.id === t.dataset.edit);
+      const v = await formDialog('Modifier le compte', fields(), a); if (!v) return;
+      await api('/api/accounts/' + a.id, { method: 'PUT', body: v }); await boot(); render();
+    }
+  });
+}
+
+/* ---------------------------------- Banques ---------------------------------- */
+async function banks() {
+  const admin = state.user.role === 'admin';
+  $('#view').innerHTML = `<h2>Banques</h2>${admin ? '<div class="bar"><button class="primary" id="add">+ Banque</button></div>' : ''}
+  <div class="card scroll"><table><thead><tr><th>Nom</th><th>Code</th><th>Notes</th>${admin ? '<th></th>' : ''}</tr></thead><tbody>${state.banks.map((b) => `<tr><td>${esc(b.name)}</td><td>${esc(b.code)}</td><td>${esc(b.notes)}</td>${admin ? `<td class="n"><button class="sm" data-edit="${b.id}">Modifier</button> <button class="sm danger" data-del="${b.id}">Suppr.</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  if (!admin) return;
+  const fields = [{ name: 'name', label: 'Nom', required: true }, { name: 'code', label: 'Code' }, { name: 'notes', label: 'Notes' }];
+  $('#add').onclick = guard(async () => { const v = await formDialog('Nouvelle banque', fields); if (!v) return; await api('/api/banks', { method: 'POST', body: v }); await boot(); render(); });
+  $('#view').onclick = guard(async (e) => {
+    const t = e.target;
+    if (t.dataset.del) { if (!confirm('Supprimer cette banque ?')) return; await api('/api/banks/' + t.dataset.del, { method: 'DELETE' }); await boot(); render(); }
+    if (t.dataset.edit) { const b = state.banks.find((x) => x.id === t.dataset.edit); const v = await formDialog('Modifier la banque', fields, b); if (!v) return; await api('/api/banks/' + b.id, { method: 'PUT', body: v }); await boot(); render(); }
+  });
+}
+
+/* ------------------------------- Utilisateurs -------------------------------- */
+async function users() {
+  state.users = (await api('/api/users')).items;
+  $('#view').innerHTML = `<h2>Utilisateurs</h2><div class="bar"><button class="primary" id="add">+ Utilisateur</button></div>
+  <div class="card scroll"><table><thead><tr><th>Identifiant</th><th>Nom</th><th>Rôle</th><th>Statut</th><th></th></tr></thead><tbody>${state.users.map((u) => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td><span class="badge ${u.role}">${u.role}</span></td><td>${u.active ? 'actif' : '<span class="neg">désactivé</span>'}</td><td class="n"><button class="sm" data-edit="${u.id}">Modifier</button> <button class="sm danger" data-del="${u.id}">Suppr.</button></td></tr>`).join('')}</tbody></table></div>`;
+  const roles = [{ value: 'user', label: 'Utilisateur' }, { value: 'admin', label: 'Administrateur' }];
+  $('#add').onclick = guard(async () => {
+    const v = await formDialog('Nouvel utilisateur', [{ name: 'username', label: 'Identifiant', required: true, autocomplete: 'off' }, { name: 'displayName', label: 'Nom affiché' }, { name: 'password', label: 'Mot de passe (8 min.)', type: 'password', required: true, autocomplete: 'new-password' }, { name: 'role', label: 'Rôle', type: 'select', options: roles }]);
+    if (!v) return; await api('/api/users', { method: 'POST', body: v }); render();
+  });
+  $('#view').onclick = guard(async (e) => {
+    const t = e.target;
+    if (t.dataset.del) { if (!confirm('Supprimer cet utilisateur ?')) return; await api('/api/users/' + t.dataset.del, { method: 'DELETE' }); render(); }
+    if (t.dataset.edit) {
+      const u = state.users.find((x) => x.id === t.dataset.edit);
+      const v = await formDialog('Modifier ' + u.username, [{ name: 'displayName', label: 'Nom affiché' }, { name: 'role', label: 'Rôle', type: 'select', options: roles }, { name: 'active', label: 'Compte actif', type: 'checkbox' }, { name: 'password', label: 'Nouveau mot de passe (laisser vide = inchangé)', type: 'password', autocomplete: 'new-password' }], u);
+      if (!v) return; if (!v.password) delete v.password;
+      await api('/api/users/' + u.id, { method: 'PUT', body: v }); render();
+    }
+  });
+}
+
+/* -------------------------------- Intégrations -------------------------------- */
+async function integrations() {
+  const i = await api('/api/integrations/info');
+  const st = (ok) => ok ? '<span class="pos">configuré</span>' : '<span class="neg">non configuré</span>';
+  $('#view').innerHTML = `<h2>Intégrations</h2>
+  <div class="card"><h3 style="margin-top:0">n8n</h3>
+    <p>Clé API (<code>N8N_API_KEY</code>) : ${st(i.n8nKeyConfigured)} — Webhook sortant (<code>N8N_WEBHOOK_URL</code>) : ${st(i.webhookConfigured)}</p>
+    <p>Dans un nœud <b>HTTP Request</b> n8n, ajoutez l'en-tête <code>x-api-key</code> avec la valeur de <code>N8N_API_KEY</code> :</p>
+    <pre>GET  ${esc(i.publicUrl)}/api/integrations/summary
+GET  ${esc(i.publicUrl)}/api/integrations/transactions?from=2026-01-01&amp;q=loyer
+POST ${esc(i.publicUrl)}/api/integrations/transactions
+     {"transactions":[{"accountNumber":"00123...","date":"2026-12-01","label":"Virement","amount":-15000,"reference":"VIR-001"}]}</pre>
+    <p class="mut">Montant <code>amount</code> négatif = débit, positif = crédit (ou utilisez <code>debit</code> / <code>credit</code>). Une <code>reference</code> déjà présente sur le compte est ignorée (anti-doublon).
+    Événements envoyés au webhook : <code>transaction.created</code>, <code>account.low_balance</code>, <code>user.created</code>.</p></div>
+  <div class="card"><h3 style="margin-top:0">LibreChat</h3>
+    <p>Clé API (<code>LIBRECHAT_API_KEY</code>, lecture seule) : ${st(i.librechatKeyConfigured)}</p>
+    <p>Dans LibreChat : <b>Agents → Actions → Ajouter</b>, importez le schéma depuis
+    <a href="/openapi.json" target="_blank"><code>${esc(i.publicUrl)}/openapi.json</code></a>, authentification <b>Bearer</b> avec la valeur de <code>LIBRECHAT_API_KEY</code>.
+    L'agent pourra alors répondre à « quel est mon solde BNA ? » ou « liste les débits de novembre ».</p></div>`;
+}
+
+render();
+</script>
+</body>
+</html>

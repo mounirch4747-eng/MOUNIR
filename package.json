@@ -1,0 +1,19 @@
+{
+  "name": "suivi-bancaire",
+  "version": "1.0.0",
+  "description": "Suivi des banques, comptes et mouvements - connecté à n8n et LibreChat",
+  "type": "module",
+  "main": "server.mjs",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
