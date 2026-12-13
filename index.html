@@ -504,6 +504,7 @@ const icons = {
   banks: ic('<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>'),
   users: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-2.6-1.6-4.7-4-5.6"/>'),
   integrations: ic('<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/>'),
+  n8n: ic('<rect x="3" y="3" width="6" height="6" rx="1.4"/><rect x="15" y="3" width="6" height="6" rx="1.4"/><rect x="3" y="15" width="6" height="6" rx="1.4"/><rect x="15" y="15" width="6" height="6" rx="1.4"/><path d="M9 6h6M6 9v6M18 9v6M9 18h6"/>'),
 };
 
 async function api(p, o = {}) {
@@ -558,7 +559,7 @@ function loginView() {
 
 /* --------------------------------- Shell --------------------------------- */
 const pages = [
-  ['dashboard', 'Tableau de bord'], ['transactions', 'Mouvements'], ['accounts', 'Comptes'], ['banks', 'Banques'],
+  ['dashboard', 'Tableau de bord'], ['n8n', 'Dashboard n8n'], ['transactions', 'Mouvements'], ['accounts', 'Comptes'], ['banks', 'Banques'],
   ['users', 'Utilisateurs', true], ['integrations', 'Intégrations', true],
 ];
 const route = () => (location.hash.slice(1) || 'dashboard');
@@ -588,7 +589,7 @@ async function render() {
   }
   const r = route();
   shell('<p class="mut">Chargement…</p>');
-  try { await ({ dashboard, transactions, accounts, banks, users, integrations }[r] || dashboard)(); } catch (e) { $('#view').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
+  try { await ({ dashboard, n8n, transactions, accounts, banks, users, integrations }[r] || dashboard)(); } catch (e) { $('#view').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
 }
 window.addEventListener('hashchange', render);
 
@@ -618,6 +619,110 @@ const txFields = () => [
   { name: 'debit', label: 'Débit (sortie)', type: 'number', step: '0.01' },
   { name: 'credit', label: 'Crédit (entrée)', type: 'number', step: '0.01' },
 ];
+// === PAGE DASHBOARD n8n ===
+// Fonction n8n() à injecter dans le SPA — reproduit le HTML du nœud Code n8n
+// « Générer HTML » du workflow n8n-dashboard-bancaire.json, en interrogeant
+// les routes /api/dashboard et /api/transactions du backend.
+
+async function n8n() {
+  const d = await api('/api/dashboard');
+  const from = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
+  const txr = await api('/api/transactions?from=' + from + '&limit=2000');
+
+  const items = txr.items || [];
+  const banks = d.banks || [];
+  const totals = d.totals || {};
+  const cur = Object.keys(totals)[0] || state.currency;
+
+  const esc2 = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nf = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (n, c2 = cur) => nf.format(n || 0) + ' ' + c2;
+
+  // 30 derniers jours
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const dt = new Date(); dt.setDate(dt.getDate() - i);
+    days.push(dt.toISOString().slice(0, 10));
+  }
+  const byDay = Object.fromEntries(days.map((dd) => [dd, { in: 0, out: 0 }]));
+  let totIn = 0, totOut = 0, pending = 0;
+  for (const t of items) {
+    if (t.currency !== cur) continue;
+    totIn += t.credit; totOut += t.debit;
+    if (byDay[t.date]) { byDay[t.date].in += t.credit; byDay[t.date].out += t.debit; }
+    if (!t.reconciled) pending++;
+  }
+  const maxDay = Math.max(1, ...days.flatMap((dd) => [byDay[dd].in, byDay[dd].out]));
+  const net = totIn - totOut;
+
+  // Banques
+  const sorted = [...banks].sort((a, b) => (b.balances[cur] || 0) - (a.balances[cur] || 0));
+  const maxBank = Math.max(1, ...sorted.map((b) => Math.max(0, b.balances[cur] || 0)));
+  const nbAccounts = banks.reduce((n, b) => n + b.accounts.length, 0);
+
+  // Alertes
+  const alerts = [];
+  for (const b of banks) for (const a of b.accounts) {
+    if (a.alertThreshold !== null && a.alertThreshold !== undefined && a.balance < a.alertThreshold) alerts.push({ bank: b.name, a });
+  }
+
+  const kpi = (label, value, cls = '', hero = false) => '<div class="n8n-kpi' + (hero ? ' hero' : '') + '"><div class="l">' + esc2(label) + '</div><div class="v ' + cls + '">' + value + '</div></div>';
+
+  const nowLuxon = () => {
+    const dd = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return pad(dd.getDate()) + '/' + pad(dd.getMonth() + 1) + '/' + dd.getFullYear() + ' à ' + pad(dd.getHours()) + ':' + pad(dd.getMinutes());
+  };
+
+  const html = '<style>' +
+    '.n8n-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:20px}' +
+    '.n8n-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:20px;overflow:hidden;box-shadow:var(--sh)}' +
+    '.n8n-grid .n8n-card{margin:0}' +
+    '.n8n-kpi{padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:12px}' +
+    '.n8n-kpi.hero{background:var(--pri-soft);border-color:transparent}.n8n-kpi.hero .v{color:var(--pri)}' +
+    '.n8n-kpi .l{color:var(--mut);font-size:12px;font-weight:500}.n8n-kpi .v{font-size:22px;font-weight:650;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}' +
+    '.n8n-card h3{margin:0;padding:16px 20px;font-size:14px;font-weight:600;border-bottom:1px solid var(--line)}' +
+    '.n8n-two{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-bottom:20px}.n8n-two .n8n-card{margin:0}' +
+    '@media(max-width:800px){.n8n-two{grid-template-columns:1fr}}' +
+    '.n8n-bank{padding:12px 20px;border-bottom:1px solid var(--line)}.n8n-bank:last-child{border:0}' +
+    '.n8n-bank .r{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.n8n-bank .r span:last-child{font-variant-numeric:tabular-nums;font-weight:600}' +
+    '.n8n-bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.n8n-bar i{display:block;height:100%;background:var(--pri);border-radius:9px}' +
+    '.n8n-chart{display:flex;align-items:flex-end;gap:3px;height:150px;padding:16px 20px 8px}' +
+    '.n8n-d{flex:1;display:flex;align-items:flex-end;gap:1px;height:100%}.n8n-d b{flex:1;border-radius:2px 2px 0 0;min-height:1px}' +
+    '.n8n-d .i{background:var(--pos)}.n8n-d .o{background:var(--neg);opacity:.85}' +
+    '.n8n-lg{display:flex;gap:16px;padding:0 20px 14px;color:var(--mut);font-size:12px}.n8n-lg span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--pos)}.n8n-lg span.o:before{background:var(--neg)}' +
+    '.n8n-alert{padding:12px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.n8n-alert:last-child{border:0}' +
+    '.n8n-empty{padding:28px;text-align:center;color:var(--mut)}' +
+    '.n8n-note{margin-top:16px;padding:12px 16px;border:1px dashed var(--line);border-radius:10px;color:var(--mut);font-size:12.5px;line-height:1.6}' +
+    '.n8n-card table th{padding:10px 16px}.n8n-card table td{padding:11px 16px}' +
+    '</style>' +
+
+    '<div class="n8n-grid">' +
+    (Object.entries(totals).map(([c, v]) => kpi('Solde total · ' + c, fmt(v, c), '', true)).join('') || kpi('Solde total', '—', '', true)) +
+    kpi('Entrées · 30 jours', '+ ' + fmt(totIn), 'pos') +
+    kpi('Sorties · 30 jours', '− ' + fmt(totOut), 'neg') +
+    kpi('Variation nette · 30 jours', (net >= 0 ? '+ ' : '− ') + fmt(Math.abs(net)), net >= 0 ? 'pos' : 'neg') +
+    kpi('Non rapprochés', String(pending)) +
+    '</div>' +
+
+    '<div class="n8n-card"><h3>Flux des 30 derniers jours (' + esc2(cur) + ')</h3>' +
+    '<div class="n8n-chart">' + days.map((dd) => '<div class="n8n-d" title="' + esc2(dd) + ' : +' + fmt(byDay[dd].in) + ' / −' + fmt(byDay[dd].out) + '"><b class="i" style="height:' + (byDay[dd].in / maxDay * 100).toFixed(1) + '%"></b><b class="o" style="height:' + (byDay[dd].out / maxDay * 100).toFixed(1) + '%"></b></div>').join('') + '</div>' +
+    '<div class="n8n-lg"><span>Entrées</span><span class="o">Sorties</span></div></div>' +
+
+    '<div class="n8n-two">' +
+    '<div class="n8n-card"><h3>Répartition par banque</h3>' + (sorted.length ? sorted.map((b) => { const v = b.balances[cur] || 0; return '<div class="n8n-bank"><div class="r"><span>' + esc2(b.name) + '</span><span class="' + (v < 0 ? 'neg' : '') + '">' + fmt(v) + '</span></div><div class="n8n-bar"><i style="width:' + (Math.max(0, v) / maxBank * 100).toFixed(1) + '%"></i></div></div>'; }).join('') : '<div class="n8n-empty">Aucun compte.</div>') + '</div>' +
+    '<div class="n8n-card"><h3>Alertes solde bas</h3>' + (alerts.length ? alerts.map((x) => '<div class="n8n-alert"><span>' + esc2(x.bank) + ' · ' + esc2(x.a.label) + '</span><span class="neg">' + fmt(x.a.balance, x.a.currency) + '</span></div>').join('') : '<div class="n8n-empty">Aucune alerte.</div>') + '</div>' +
+    '</div>' +
+
+    '<div class="n8n-card"><h3>Derniers mouvements</h3>' + (items.length ? '<div class="scroll"><table><thead><tr><th>Date</th><th>Compte</th><th>Libellé</th><th class="n">Montant</th></tr></thead><tbody>' + items.slice(0, 12).map((t) => '<tr><td>' + esc2(t.date) + '</td><td>' + esc2(t.accountLabel) + '<br><span class="mut">' + esc2(t.bankName) + '</span></td><td>' + esc2(t.label) + (t.reconciled ? '' : ' <span class="tag">à rapprocher</span>') + '</td>' + (t.debit ? '<td class="n neg">− ' + fmt(t.debit, t.currency) + '</td>' : '<td class="n pos">+ ' + fmt(t.credit, t.currency) + '</td>') + '</tr>').join('') + '</tbody></table></div>' : '<div class="n8n-empty">Aucun mouvement sur 30 jours.</div>') + '</div>' +
+
+    '<div class="n8n-note">Cette page reproduit exactement le HTML généré par le workflow n8n <code>n8n-dashboard-bancaire.json</code> (nœud « Générer HTML »). En production, ce contenu est servi par le webhook <code>GET /banque-dashboard</code> (Basic Auth), rafraîchi toutes les 5 minutes via <code>meta http-equiv="refresh"</code>.</div>';
+
+  $('#view').innerHTML = head('Dashboard n8n', 'Vue servie par le webhook n8n /banque-dashboard · ' + nbAccounts + ' compte(s) · ' + banks.length + ' banque(s) · mis à jour le ' + nowLuxon()) + html;
+}
+
+// === FIN PAGE DASHBOARD n8n ===
+
 async function transactions() {
   const f = state.filter;
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
